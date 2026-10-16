@@ -1,0 +1,151 @@
+<Window x:Class="SecureCheck.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SecureCheck — Windows Security Assistant"
+        Height="720" Width="1040" MinHeight="650" MinWidth="850"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource WindowBackground}"
+        Foreground="#F9FAFB"
+        FontFamily="Segoe UI">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="230"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar -->
+        <Border Grid.Column="0" Background="#0B1220" Padding="22">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Top">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,34">
+                        <Border Background="#2563EB" CornerRadius="10" Width="42" Height="42">
+                            <TextBlock Text="盾" FontSize="22" FontWeight="Bold"
+                                       Foreground="White" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Margin="12,1,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="SecureCheck" FontSize="18" FontWeight="Bold"/>
+                            <TextBlock Text="VA Edition" FontSize="11" Foreground="#9CA3AF"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <TextBlock Text="MENÜ" FontSize="11" Foreground="#6B7280"
+                               FontWeight="Bold" Margin="0,0,0,12"/>
+                    <Button Content="⌂   Übersicht" Click="Overview_Click"
+                            HorizontalContentAlignment="Left" Padding="12"
+                            Background="#1D4ED8" Foreground="White" BorderThickness="0"
+                            FontSize="14" Cursor="Hand" Margin="0,0,0,8"/>
+                    <Button Content="盾   Sicherheitschecks" Click="Checks_Click"
+                            HorizontalContentAlignment="Left" Padding="12"
+                            Background="Transparent" Foreground="#D1D5DB" BorderThickness="0"
+                            FontSize="14" Cursor="Hand" Margin="0,0,0,8"/>
+                    <Button Content="⚙   Einstellungen" Click="Settings_Click"
+                            HorizontalContentAlignment="Left" Padding="12"
+                            Background="Transparent" Foreground="#D1D5DB" BorderThickness="0"
+                            FontSize="14" Cursor="Hand"/>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Border Height="1" Background="#273244" Margin="0,0,0,16"/>
+                    <TextBlock Text="Prototyp für die Vertiefungsarbeit"
+                               TextWrapping="Wrap" Foreground="#6B7280" FontSize="11"/>
+                    <TextBlock Text="Version 0.1.0" Foreground="#6B7280"
+                               FontSize="11" Margin="0,6,0,0"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Main content -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="34,30,34,30">
+                <TextBlock Text="WILLKOMMEN" FontSize="11" FontWeight="Bold"
+                           Foreground="#60A5FA" Margin="0,0,0,10"/>
+                <TextBlock Text="Dein PC. Deine Sicherheit." FontSize="30"
+                           FontWeight="Bold" Margin="0,0,0,8"/>
+                <TextBlock Text="Überprüfe wichtige Sicherheitseinstellungen deines Windows-Geräts an einem Ort."
+                           Foreground="{StaticResource MutedText}" FontSize="14"
+                           TextWrapping="Wrap" Margin="0,0,0,26"/>
+
+                <Border Style="{StaticResource PanelCard}" Padding="22">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,18">
+                            <Border DockPanel.Dock="Left" Background="#263B5B"
+                                    CornerRadius="10" Width="48" Height="48">
+                                <TextBlock Text="盾" FontSize="25" Foreground="#60A5FA"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Margin="14,2,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="Sicherheitsstatus" FontSize="18" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="StatusText" Text="Noch nicht überprüft"
+                                           Foreground="{StaticResource MutedText}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <Grid Height="8" Background="#374151">
+                            <Border x:Name="ScoreBar" Background="#2563EB"
+                                    HorizontalAlignment="Left" Width="0" CornerRadius="4"/>
+                        </Grid>
+                        <TextBlock x:Name="ScoreText"
+                                   Text="Trust Score erscheint nach der Implementierung der Sicherheitschecks."
+                                   Foreground="{StaticResource MutedText}" FontSize="12"
+                                   TextWrapping="Wrap" Margin="0,12,0,18"/>
+
+                        <Button x:Name="ScanButton" Content="⌕   PC jetzt überprüfen"
+                                Style="{StaticResource PrimaryButton}" Click="Scan_Click"
+                                HorizontalAlignment="Left" MinWidth="220"/>
+                        <TextBlock x:Name="FeedbackText"
+                                   Text="Hinweis: Diese erste Version ist ein UI-Prototyp. Sie prüft noch keine Windows-Einstellungen."
+                                   Foreground="#FBBF24" FontSize="12" TextWrapping="Wrap"
+                                   Margin="0,14,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="Sicherheitsbereiche" FontSize="18" FontWeight="SemiBold"
+                           Margin="0,10,0,14"/>
+
+                <UniformGrid Columns="2">
+                    <Border Style="{StaticResource PanelCard}" Margin="0,0,10,12">
+                        <StackPanel>
+                            <TextBlock Text="🛡" FontSize="24" Margin="0,0,0,12"/>
+                            <TextBlock Text="Microsoft Defender" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="Virenschutz und Echtzeitschutz"
+                                       Foreground="{StaticResource MutedText}" FontSize="12"
+                                       TextWrapping="Wrap" Margin="0,5,0,12"/>
+                            <TextBlock Text="Status: noch offen" Foreground="#FBBF24" FontSize="12"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource PanelCard}" Margin="10,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="🔥" FontSize="24" Margin="0,0,0,12"/>
+                            <TextBlock Text="Windows-Firewall" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="Netzwerkprofile und Firewallstatus"
+                                       Foreground="{StaticResource MutedText}" FontSize="12"
+                                       TextWrapping="Wrap" Margin="0,5,0,12"/>
+                            <TextBlock Text="Status: noch offen" Foreground="#FBBF24" FontSize="12"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource PanelCard}" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Text="↻" FontSize="24" Margin="0,0,0,12" Foreground="#60A5FA"/>
+                            <TextBlock Text="Windows Update" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="Hinweise zu Updates"
+                                       Foreground="{StaticResource MutedText}" FontSize="12"
+                                       TextWrapping="Wrap" Margin="0,5,0,12"/>
+                            <TextBlock Text="Status: noch offen" Foreground="#FBBF24" FontSize="12"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource PanelCard}" Margin="10,0,0,0">
+                        <StackPanel>
+                            <TextBlock Text="🔒" FontSize="24" Margin="0,0,0,12"/>
+                            <TextBlock Text="Gerätesicherheit" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="Weitere prüfbare Schutzfunktionen"
+                                       Foreground="{StaticResource MutedText}" FontSize="12"
+                                       TextWrapping="Wrap" Margin="0,5,0,12"/>
+                            <TextBlock Text="Status: noch offen" Foreground="#FBBF24" FontSize="12"/>
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>
