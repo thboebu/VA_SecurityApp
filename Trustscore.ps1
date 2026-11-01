@@ -50,41 +50,6 @@ try {
     if ("$($bl.ProtectionStatus)" -eq 'On') { $Score += 15 }
 } catch { }
 
-# 6) UAC (10)
-try {
-    $uac = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -ErrorAction Stop
-    $MaxScore += 10
-    if ($uac.EnableLUA -eq 1 -and $uac.ConsentPromptBehaviorAdmin -ne 0) { $Score += 10 }
-} catch { }
-
-# 7) Secure Boot (5)
-$MaxScore += 5
-try {
-    $sb = Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control\SecureBoot\State' -Name UEFISecureBootEnabled -ErrorAction Stop
-    if ($sb -eq 1) { $Score += 5 }
-} catch { }
-
-# 8) TPM (5)
-try {
-    $tpm = Get-Tpm -ErrorAction Stop
-    $MaxScore += 5
-    if ($tpm.TpmPresent -and $tpm.TpmReady) { $Score += 5 }
-} catch { }
-
-# 9) Gastkonto deaktiviert (5)
-try {
-    $guest = Get-CimInstance Win32_UserAccount -Filter "LocalAccount=True AND SID LIKE 'S-1-5-%-501'" -ErrorAction Stop | Select-Object -First 1
-    $MaxScore += 5
-    if (-not $guest -or $guest.Disabled) { $Score += 5 }
-} catch { }
-
-# 10) SMBv1 deaktiviert (5)
-try {
-    $smb = Get-SmbServerConfiguration -ErrorAction Stop
-    $MaxScore += 5
-    if (-not $smb.EnableSMB1Protocol) { $Score += 5 }
-} catch { }
-
 # 11) Remotedesktop abgesichert (5)
 try {
     $ts  = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' -ErrorAction Stop
