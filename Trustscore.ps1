@@ -1,4 +1,3 @@
-```powershell
 # Trustscore.ps1
 
 # WPF braucht STA
@@ -41,21 +40,6 @@ try {
     $last = Get-HotFix -ErrorAction Stop | Where-Object { $_.InstalledOn } | Sort-Object InstalledOn -Descending | Select-Object -First 1
     $MaxScore += 10
     if ($last -and ((Get-Date) - $last.InstalledOn).Days -le 45) { $Score += 10 }
-} catch { }
-
-# 5) BitLocker (15)
-try {
-    $bl = Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop
-    $MaxScore += 15
-    if ("$($bl.ProtectionStatus)" -eq 'On') { $Score += 15 }
-} catch { }
-
-# 11) Remotedesktop abgesichert (5)
-try {
-    $ts  = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' -ErrorAction Stop
-    $nla = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -ErrorAction Stop).UserAuthentication
-    $MaxScore += 5
-    if ($ts.fDenyTSConnections -eq 1 -or $nla -eq 1) { $Score += 5 }
 } catch { }
 
 if ($MaxScore -gt 0) { $Trustscore = [int][Math]::Round($Score / $MaxScore * 100) } else { $Trustscore = 0 }
@@ -165,4 +149,3 @@ if ($p -gt 0) {
 }
 
 [void]$Window.ShowDialog()
-```
