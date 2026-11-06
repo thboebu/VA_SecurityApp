@@ -21,21 +21,14 @@ try {
     if ($mp.AntivirusEnabled -and $mp.RealTimeProtectionEnabled) { $Score += 15 }
 } catch { }
 
-# 2) Virensignaturen aktuell (10)
-try {
-    $mp = Get-MpComputerStatus -ErrorAction Stop
-    $MaxScore += 10
-    if ($mp.AntivirusSignatureAge -le 3) { $Score += 10 }
-} catch { }
-
-# 3) Firewall aktiv (15)
+# 2) Firewall aktiv (15)
 try {
     $fw = Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop
     $MaxScore += 15
     if (-not ($fw | Where-Object { "$($_.Enabled)" -ne 'True' })) { $Score += 15 }
 } catch { }
 
-# 4) Windows-Updates (10)
+# 3) Windows-Updates (10)
 try {
     $last = Get-HotFix -ErrorAction Stop | Where-Object { $_.InstalledOn } | Sort-Object InstalledOn -Descending | Select-Object -First 1
     $MaxScore += 10
