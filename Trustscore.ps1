@@ -1,5 +1,3 @@
-# Trustscore.ps1
-
 # WPF braucht STA
 if ([Threading.Thread]::CurrentThread.GetApartmentState() -ne 'STA') {
     Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`""
@@ -8,13 +6,12 @@ if ([Threading.Thread]::CurrentThread.GetApartmentState() -ne 'STA') {
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
-# ============================================================
 # Trustscore berechnen
 # Rohpunkte: Virenschutz 15 + Firewall 15 + Updates 10 = 40
 # Anzeige:   auf 100 umgerechnet (15 = 37.5 %, 10 = 25 %)
 # Ein Check, der nicht ausgefuehrt werden kann, zaehlt als 0 Punkte
 # (er faellt NICHT aus der Wertung).
-# ============================================================
+
 $Score    = 0
 $MaxScore = 0
 
@@ -55,9 +52,8 @@ if ($Trustscore -ge 90)     { $Status = 'Gut';                $Color = '#7AC943'
 elseif ($Trustscore -ge 70) { $Status = 'Noch nicht optimal'; $Color = '#F5A623' }
 else                        { $Status = 'Kritisch';           $Color = '#E53935' }
 
-# ============================================================
+
 # Anzeige wie auf dem Bild
-# ============================================================
 [xml]$Xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
