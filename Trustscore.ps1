@@ -57,23 +57,9 @@ else                        { $Status = 'Kritisch';           $Color = '#E53935'
 [xml]$Xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Secure Check" Width="900" Height="300" ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen" Background="White" FontFamily="Segoe UI">
   <DockPanel>
-
-    <!-- Logo / Secure Check -->
-    <Border DockPanel.Dock="Top" BorderBrush="#707070" BorderThickness="0,0,0,1" Padding="16,8">
-      <StackPanel Orientation="Horizontal">
-        <Viewbox Width="24" Height="24">
-          <Canvas Width="24" Height="24">
-            <Path Fill="#2563EB" Data="M12,2 L4,5 V11 C4,16 7.5,20.5 12,22 C16.5,20.5 20,16 20,11 V5 Z"/>
-            <Path Stroke="White" StrokeThickness="2" Data="M8.5,12 L11,14.5 L15.5,9.5"/>
-          </Canvas>
-        </Viewbox>
-        <TextBlock Text="Secure Check" FontSize="16" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/>
-      </StackPanel>
-    </Border>
-
+  
     <!-- Hauptbereich -->
     <Border Margin="20" BorderBrush="#707070" BorderThickness="1" Padding="24">
       <Grid>
