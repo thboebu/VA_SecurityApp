@@ -10,32 +10,46 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 # ============================================================
 # Trustscore berechnen
+# Rohpunkte: Virenschutz 15 + Firewall 15 + Updates 10 = 40
+# Anzeige:   auf 100 umgerechnet (15 = 37.5 %, 10 = 25 %)
+# Ein Check, der nicht ausgefuehrt werden kann, zaehlt als 0 Punkte
+# (er faellt NICHT aus der Wertung).
 # ============================================================
 $Score    = 0
 $MaxScore = 0
 
 # 1) Virenschutz aktiv (15)
+$MaxScore += 15
+$avOk = $false
 try {
     $mp = Get-MpComputerStatus -ErrorAction Stop
-    $MaxScore += 15
-    if ($mp.AntivirusEnabled -and $mp.RealTimeProtectionEnabled) { $Score += 15 }
+    if ($mp.AntivirusEnabled -and $mp.RealTimeProtectionEnabled) { $avOk = $true }
 } catch { }
+if (-not $avOk) {
+    # Drittanbieter-Virenschutz erkennen (nur Windows-Client, auf Server gibt es SecurityCenter2 nicht)
+    try {
+        $av = Get-CimInstance -Namespace 'root/SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction Stop
+        if ($av | Where-Object { $_.productState -band 0x1000 }) { $avOk = $true }   # 0x1000 = Echtzeitschutz an
+    } catch { }
+}
+if ($avOk) { $Score += 15 }
 
-# 2) Firewall aktiv (15)
+# 2) Firewall aktiv (15) - alle Profile (Domain, Privat, Oeffentlich) muessen an sein
+$MaxScore += 15
 try {
     $fw = Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop
-    $MaxScore += 15
-    if (-not ($fw | Where-Object { "$($_.Enabled)" -ne 'True' })) { $Score += 15 }
+    if ($fw -and -not ($fw | Where-Object { "$($_.Enabled)" -ne 'True' })) { $Score += 15 }
 } catch { }
 
-# 3) Windows-Updates (10)
+# 3) Windows-Updates (10) - letztes Update hoechstens 45 Tage alt
+$MaxScore += 10
 try {
     $last = Get-HotFix -ErrorAction Stop | Where-Object { $_.InstalledOn } | Sort-Object InstalledOn -Descending | Select-Object -First 1
-    $MaxScore += 10
     if ($last -and ((Get-Date) - $last.InstalledOn).Days -le 45) { $Score += 10 }
 } catch { }
 
-if ($MaxScore -gt 0) { $Trustscore = [int][Math]::Round($Score / $MaxScore * 100) } else { $Trustscore = 0 }
+# Kaufmaennisch runden (62.5 -> 63), nicht .NET-Standard (62.5 -> 62)
+$Trustscore = [int][Math]::Round($Score / $MaxScore * 100, [MidpointRounding]::AwayFromZero)
 
 if ($Trustscore -ge 90)     { $Status = 'Gut';                $Color = '#7AC943' }
 elseif ($Trustscore -ge 70) { $Status = 'Noch nicht optimal'; $Color = '#F5A623' }
