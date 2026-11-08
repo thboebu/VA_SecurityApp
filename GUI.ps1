@@ -220,10 +220,6 @@ $form.Add_FormClosed({
 # Zweites Fenster: SecureCheck-Hauptapp
 # --------------------------------------------
 
-# --------------------------------------------
-# Zweites Fenster: SecureCheck-Hauptapp
-# --------------------------------------------
-
 $hauptForm = New-Object System.Windows.Forms.Form
 $hauptForm.Text = "SecureCheck - Sicherheitsübersicht"
 $hauptForm.ClientSize = New-Object System.Drawing.Size(1000, 700)
@@ -260,7 +256,7 @@ $hauptTitel.Text = "SecureCheck"
 $hauptTitel.Location = New-Object System.Drawing.Point(90, 15)
 $hauptTitel.Size = New-Object System.Drawing.Size(700, 50)
 $hauptTitel.Font = New-Object System.Drawing.Font(
-    "Segoe UI", 25, [System.Drawing.FontStyle]::Bold
+    "Segoe UI", 20, [System.Drawing.FontStyle]::Bold
 )
 $hauptTitel.ForeColor = [System.Drawing.Color]::FromArgb(23, 59, 45)
 
@@ -307,7 +303,7 @@ $hauptForm.Controls.Add($statusPanel)
 # Trust Score Platzhalter
 $trustScore = New-Object System.Windows.Forms.Label
 $trustScore.Text = "--"
-$trustScore.Location = New-Object System.Drawing.Point(30, 15)
+$trustScore.Location = New-Object System.Drawing.Point(30, 5)
 $trustScore.Size = New-Object System.Drawing.Size(180, 70)
 $trustScore.Font = New-Object System.Drawing.Font(
     "Segoe UI", 36, [System.Drawing.FontStyle]::Bold
@@ -335,7 +331,7 @@ $statusTitel.Text = "Dein Sicherheitsstatus"
 $statusTitel.Location = New-Object System.Drawing.Point(230, 15)
 $statusTitel.Size = New-Object System.Drawing.Size(650, 45)
 $statusTitel.Font = New-Object System.Drawing.Font(
-    "Segoe UI", 23, [System.Drawing.FontStyle]::Bold
+    "Segoe UI", 20, [System.Drawing.FontStyle]::Bold
 )
 $statusTitel.ForeColor = [System.Drawing.Color]::FromArgb(23, 59, 45)
 
@@ -381,7 +377,7 @@ $funktion1Titel.Text = "Funktion 1"
 $funktion1Titel.Location = New-Object System.Drawing.Point(90, 15)
 $funktion1Titel.Size = New-Object System.Drawing.Size(330, 30)
 $funktion1Titel.Font = New-Object System.Drawing.Font(
-    "Segoe UI", 15, [System.Drawing.FontStyle]::Bold
+    "Segoe UI", 13, [System.Drawing.FontStyle]::Bold
 )
 
 $funktion1.Controls.Add($funktion1Titel)
@@ -423,7 +419,7 @@ $funktion2Titel.Text = "Funktion 2"
 $funktion2Titel.Location = New-Object System.Drawing.Point(90, 15)
 $funktion2Titel.Size = New-Object System.Drawing.Size(330, 30)
 $funktion2Titel.Font = New-Object System.Drawing.Font(
-    "Segoe UI", 15, [System.Drawing.FontStyle]::Bold
+    "Segoe UI", 13, [System.Drawing.FontStyle]::Bold
 )
 
 $funktion2.Controls.Add($funktion2Titel)
@@ -442,7 +438,7 @@ $funktion2.Controls.Add($funktion2Status)
 # --------------------------------------------
 
 $funktion3 = New-Object System.Windows.Forms.Panel
-$funktion3.Location = New-Object System.Drawing.Point(30, 385)
+$funktion3.Location = New-Object System.Drawing.Point(275, 385)
 $funktion3.Size = New-Object System.Drawing.Size(450, 100)
 $funktion3.BackColor = [System.Drawing.Color]::FromArgb(255, 243, 229)
 $funktion3.BorderStyle = "FixedSingle"
@@ -465,7 +461,7 @@ $funktion3Titel.Text = "Funktion 3"
 $funktion3Titel.Location = New-Object System.Drawing.Point(90, 15)
 $funktion3Titel.Size = New-Object System.Drawing.Size(330, 30)
 $funktion3Titel.Font = New-Object System.Drawing.Font(
-    "Segoe UI", 15, [System.Drawing.FontStyle]::Bold
+    "Segoe UI", 13, [System.Drawing.FontStyle]::Bold
 )
 
 $funktion3.Controls.Add($funktion3Titel)
