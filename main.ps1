@@ -1,123 +1,23 @@
-Claude
-
-
-
-
-
-
-Main1.ps1
-# ####################################################################
-#  SecureCheck - zusammengefügtes Script
-#  Thomas, Julius, Tenzin
-#
-#  Zusammengefügt am 09.11.2026 aus drei Scripts:
-#  (ergänzt am 10.11.2026: runder Trustscore-Kreis, siehe [Ä5])
-#    - GUI-Script          (Startfenster + Hauptfenster, Windows Forms)
-#    - Security_App        (Test-WindowsUpdate, Test-WindowsFirewall,
-#                           Test-WindowsDefender)
-#    - Trustscore-Script   (Berechnung des Trustscores)
-#
-#  ABLAUF BEIM START
-#    1. STA-Prüfung                                   (Teil 0)
-#    2. Die drei Prüffunktionen laufen, Details
-#       erscheinen im PowerShell-Fenster              ([Ä3])
-#    3. Der Trustscore wird berechnet                 (Teil 2)
-#    4. Startfenster mit Ladebalken                   (Teil 3)
-#    5. Hauptfenster mit den echten Ergebnissen       (Teil 3 + [Ä4])
-#       und dem runden Trustscore-Kreis               ([Ä5])
-#
-#  AUFBAU DER DATEI
-#    Teil 0   STA-Prüfung            aus dem Trustscore-Script, unverändert
-#    Teil 1   Prüffunktionen         Security_App, unverändert
-#    [Ä3]     Prüffunktionen aufrufen (neu)
-#    Teil 2   Trustscore-Berechnung  aus dem Trustscore-Script, mit [Ä1] und [Ä2]
-#    Teil 3   GUI                    GUI-Script, unverändert, [Ä4] und [Ä5] eingefügt
-#
+# ====================================================================
+# main.ps1 - SecureCheck
 # --------------------------------------------------------------------
-#  ÄNDERUNGEN  (jede Stelle ist im Code markiert, im Editor nach "[Ä" suchen)
+# [ÄNDERUNG] Hinweis zu den Markierungen in dieser Datei:
+# Alles, was beim Verknüpfen von GUI, Trustscore und Prüffunktionen
+# eingefügt oder verändert wurde, ist mit [ÄNDERUNG] markiert.
+# Mit Strg+F nach "[ÄNDERUNG" suchen, um alle Stellen zu finden.
 #
-#  [Ä1] Teil 2: Die Variable $Trustscore heisst jetzt $TrustscoreWert
-#       (3 Zeilen).
-#       Grund: PowerShell unterscheidet bei Variablen nicht zwischen
-#       Gross- und Kleinschreibung. $Trustscore (Zahl aus dem Trustscore-
-#       Script) und $trustScore (Label im Hauptfenster der GUI) wären
-#       dieselbe Variable. Die GUI hätte den berechneten Score mit dem
-#       Label überschrieben.
+#   NEU          = neu eingefügter Code
+#   GEÄNDERT     = bestehende Zeile angepasst (der alte Wert steht dabei)
+#   VERSCHOBEN   = Code unverändert, steht nur an einer anderen Stelle
+#   DEAKTIVIERT  = Code auskommentiert, aber nicht gelöscht
 #
-#  [Ä2] Teil 2: Das WPF-Fenster des Trustscore-Scripts ist entfernt
-#       (Original-Zeile 7 "Add-Type ... PresentationFramework ..." und
-#       Zeilen 56-140: XAML-Fenster mit Score-Kreis, Pfeil und Balken).
-#       Gründe:
-#       - Das Hauptfenster der GUI hat für Score und Status schon einen
-#         Platz. Sonst würde der Score in zwei Fenstern angezeigt.
-#       - Sobald in PowerShell ein WPF-Fenster geöffnet wird, schaltet
-#         Windows die Skalierung für den ganzen Prozess um. Auf Laptops
-#         mit 125 % oder 150 % Skalierung würde das Hauptfenster danach
-#         kleiner dargestellt, die Schrift aber nicht. Texte würden
-#         dann abgeschnitten.
-#       Die Berechnung selbst (Punkte 15/15/10, 45 Tage, Rundung,
-#       Schwellen 90/70, Farben) ist unverändert.
-#
-#  [Ä3] Neu: Die drei Prüffunktionen aus Teil 1 werden vor dem
-#       Startfenster aufgerufen. Ihr Ergebnis (0 = in Ordnung,
-#       1 = Problem) wird in drei Variablen gespeichert.
-#
-#  [Ä4] Neu: Die Ergebnisse werden ins Hauptfenster geschrieben:
-#       Trustscore, Status, Name und Status der drei Funktionskarten,
-#       Farbe der Karten und der Hinweistext unten.
-#       Der GUI-Code selbst ist unverändert. [Ä4] überschreibt nur die
-#       Platzhalter-Texte und Farben, bevor das Hauptfenster erscheint.
-#
-#  [Ä5] Neu (10.11.2026): Der runde Trustscore-Kreis aus dem
-#       Trustscore-Script wird im Hauptfenster angezeigt, links im
-#       Feld "Dein Sicherheitsstatus" (dort stand bisher nur die Zahl).
-#       - Der Kreis wird mit Windows Forms gezeichnet, nicht mit WPF.
-#         Das WPF-Fenster bleibt entfernt, Gründe siehe [Ä2].
-#       - Aus dem Trustscore-Script übernommen: grauer Ring, farbiger
-#         Bogen (Start oben, im Uhrzeigersinn, Länge = Score),
-#         runde Enden, Strichdicke 10, Farben, Zahl und "von 100".
-#       - Angepasst, damit es passt: Durchmesser 104 statt 150 (das Feld
-#         ist 125 hoch), Zahl in Schriftgrösse 26 statt 34, das Wort
-#         "Score" über der Zahl fehlt (kein Platz, rechts daneben steht
-#         schon "Dein Sicherheitsstatus").
-#       - Die zwei Labels $trustScore (Zahl) und $scoreBeschriftung
-#         ("von 100") werden ausgeblendet, weil der Kreis beides selbst
-#         zeichnet. Sie würden sonst einen Teil des Rings überdecken.
-#       - Pfeil und Balken aus dem Trustscore-Script sind weiterhin
-#         nicht übernommen.
-#       Am GUI-Code, an [Ä1] bis [Ä4] und an der Berechnung ist nichts
-#       geändert. [Ä5] ist ein einzelner, neu eingefügter Block direkt
-#       vor "Hauptfenster anzeigen".
-#
-# --------------------------------------------------------------------
-#  UNVERÄNDERT
-#    - Teil 0, Teil 1 und Teil 3 sind Zeile für Zeile wie in euren
-#      Originalen.
-#    - Teil 2 ist bis auf [Ä1] und [Ä2] wie im Original.
-#
-#  OFFENE PUNKTE (bewusst NICHT geändert, bitte im Team entscheiden)
-#    - Die Security_App (Karten) und das Trustscore-Script (Score)
-#      prüfen nach unterschiedlichen Regeln, zum Beispiel:
-#        Updates:   Security_App max. 35 Tage, Trustscore max. 45 Tage
-#        Firewall:  Security_App prüft zusätzlich den Dienst mpssvc
-#        Defender:  Security_App verlangt Windows Defender, der
-#                   Trustscore akzeptiert auch einen anderen Virenschutz
-#      Eine Karte kann deshalb "Problem gefunden" zeigen, obwohl der
-#      Score dafür volle Punkte gibt (oder umgekehrt).
-#    - Aus dem gleichen Grund laufen die Prüfungen zweimal
-#      (einmal für die Karten, einmal für den Score).
-#    - Die Buttons "Alle empfohlenen Funktionen aktivieren" und
-#      "Erneut überprüfen" haben noch keine Funktion (wie im Original).
-# ####################################################################
+# Alles ohne Markierung ist der unveränderte Originalcode.
+# ====================================================================
 
-
-# ####################################################################
-#  TEIL 0: STA-Prüfung
-#  aus dem Trustscore-Script (Zeilen 1-5), unverändert.
-#  Bleibt drin, obwohl das WPF-Fenster entfernt ist ([Ä2]):
-#  Auch Windows Forms soll im STA-Modus laufen.
-# ####################################################################
-
+# [ÄNDERUNG - VERSCHOBEN] Diese STA-Prüfung stand bisher am Anfang von
+# Teil 3. Sie startet das Skript bei Bedarf neu und muss deshalb ganz
+# oben stehen, sonst würden die Fenster doppelt erscheinen.
+# Der Code selbst ist unverändert. (STA gilt auch für Windows Forms.)
 # WPF braucht STA
 if ([Threading.Thread]::CurrentThread.GetApartmentState() -ne 'STA') {
     Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`""
@@ -125,10 +25,10 @@ if ([Threading.Thread]::CurrentThread.GetApartmentState() -ne 'STA') {
 }
 
 
-# ####################################################################
-#  TEIL 1: Prüffunktionen
-#  Security_App, unverändert.
-# ####################################################################
+
+# ====================================================================
+# main.ps1 - TEIL 1: Prueffunktionen (Windows Update, Firewall, Defender)
+# ====================================================================
 
 #######################################################
 #  App, um die Sicherheit des Laptops zu ermitteln    #
@@ -319,90 +219,10 @@ function Test-WindowsDefender {
 }
 
 
-# ####################################################################
-#  [Ä3] NEU: Prüffunktionen aus Teil 1 aufrufen
-#  --------------------------------------------------------------------
-#  Die Funktionen schreiben ihre Details mit Write-Host ins
-#  PowerShell-Fenster und geben 0 (in Ordnung) oder 1 (Problem)
-#  zurück. Diese Zahl wird hier gespeichert und in [Ä4] für die drei
-#  Funktionskarten im Hauptfenster verwendet.
-#  Test-WindowsUpdate läuft ohne -Search, weil die Online-Suche nach
-#  neuen Updates lange dauern kann.
-# ####################################################################
 
-Write-Host "SecureCheck prüft dein Gerät ..."
-
-$ergebnisDefender = Test-WindowsDefender
-$ergebnisFirewall = Test-WindowsFirewall
-$ergebnisUpdate   = Test-WindowsUpdate
-
-
-# ####################################################################
-#  TEIL 2: Trustscore-Berechnung
-#  aus dem Trustscore-Script (Zeilen 9-53).
-#  [Ä1] Variable $Trustscore umbenannt in $TrustscoreWert
-#  [Ä2] Add-Type für WPF (Zeile 7) und WPF-Fenster (Zeilen 56-140) entfernt
-# ####################################################################
-
-# Trustscore berechnen
-# Rohpunkte: Virenschutz 15 + Firewall 15 + Updates 10 = 40
-# Anzeige:   auf 100 umgerechnet (15 = 37.5 %, 10 = 25 %)
-# Ein Check, der nicht ausgefuehrt werden kann, zaehlt als 0 Punkte
-# (er faellt NICHT aus der Wertung).
-
-$Score    = 0
-$MaxScore = 0
-
-# 1) Virenschutz aktiv (15)
-$MaxScore += 15
-$avOk = $false
-try {
-    $mp = Get-MpComputerStatus -ErrorAction Stop
-    if ($mp.AntivirusEnabled -and $mp.RealTimeProtectionEnabled) { $avOk = $true }
-} catch { }
-if (-not $avOk) {
-    # Drittanbieter-Virenschutz erkennen (nur Windows-Client, auf Server gibt es SecurityCenter2 nicht)
-    try {
-        $av = Get-CimInstance -Namespace 'root/SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction Stop
-        if ($av | Where-Object { $_.productState -band 0x1000 }) { $avOk = $true }   # 0x1000 = Echtzeitschutz an
-    } catch { }
-}
-if ($avOk) { $Score += 15 }
-
-# 2) Firewall aktiv (15) - alle Profile (Domain, Privat, Oeffentlich) muessen an sein
-$MaxScore += 15
-try {
-    $fw = Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop
-    if ($fw -and -not ($fw | Where-Object { "$($_.Enabled)" -ne 'True' })) { $Score += 15 }
-} catch { }
-
-# 3) Windows-Updates (10) - letztes Update hoechstens 45 Tage alt
-$MaxScore += 10
-try {
-    $last = Get-HotFix -ErrorAction Stop | Where-Object { $_.InstalledOn } | Sort-Object InstalledOn -Descending | Select-Object -First 1
-    if ($last -and ((Get-Date) - $last.InstalledOn).Days -le 45) { $Score += 10 }
-} catch { }
-
-# Kaufmaennisch runden (62.5 -> 63), nicht .NET-Standard (62.5 -> 62)
-# [Ä1] $Trustscore -> $TrustscoreWert (hier und in den zwei if-Zeilen unten)
-$TrustscoreWert = [int][Math]::Round($Score / $MaxScore * 100, [MidpointRounding]::AwayFromZero)
-
-if ($TrustscoreWert -ge 90)     { $Status = 'Gut';                $Color = '#7AC943' }   # [Ä1]
-elseif ($TrustscoreWert -ge 70) { $Status = 'Noch nicht optimal'; $Color = '#F5A623' }   # [Ä1]
-else                        { $Status = 'Kritisch';           $Color = '#E53935' }
-
-# [Ä2] ENTFERNT: Hier stand im Trustscore-Script das WPF-Fenster
-#      (Zeilen 56-140: XAML, Score-Kreis, Pfeil, Ladebalken, Statusfeld).
-#      Score ($TrustscoreWert), Status ($Status) und Farbe ($Color)
-#      werden stattdessen in [Ä4] im Hauptfenster der GUI angezeigt.
-#      Gründe siehe Änderungsprotokoll oben.
-#      Der Score-Kreis wird seit [Ä5] im Hauptfenster neu gezeichnet.
-
-
-# ####################################################################
-#  TEIL 3: GUI (Startfenster und Hauptfenster)
-#  GUI-Script, unverändert. [Ä4] und [Ä5] sind vor "Hauptfenster anzeigen" eingefügt.
-# ####################################################################
+# ====================================================================
+# main.ps1 - TEIL 2: Grafische Benutzeroberflaeche (Startfenster + Hauptfenster)
+# ====================================================================
 
 # ============================================
 # SecureCheck - Grafische Benutzeroberfläche
@@ -779,7 +599,8 @@ $funktion1.Controls.Add($icon1)
 
 # Funktionsname Platzhalter
 $funktion1Titel = New-Object System.Windows.Forms.Label
-$funktion1Titel.Text = "Funktion 1"
+# [ÄNDERUNG - GEÄNDERT] vorher: "Funktion 1" (Platzhalter)
+$funktion1Titel.Text = "Windows Defender"
 $funktion1Titel.Location = New-Object System.Drawing.Point(90, 15)
 $funktion1Titel.Size = New-Object System.Drawing.Size(330, 30)
 $funktion1Titel.Font = New-Object System.Drawing.Font(
@@ -821,7 +642,8 @@ $funktion2.Controls.Add($icon2)
 
 # Funktionsname Platzhalter
 $funktion2Titel = New-Object System.Windows.Forms.Label
-$funktion2Titel.Text = "Funktion 2"
+# [ÄNDERUNG - GEÄNDERT] vorher: "Funktion 2" (Platzhalter)
+$funktion2Titel.Text = "Windows-Firewall"
 $funktion2Titel.Location = New-Object System.Drawing.Point(90, 15)
 $funktion2Titel.Size = New-Object System.Drawing.Size(330, 30)
 $funktion2Titel.Font = New-Object System.Drawing.Font(
@@ -863,7 +685,8 @@ $funktion3.Controls.Add($icon3)
 
 # Funktionsname Platzhalter
 $funktion3Titel = New-Object System.Windows.Forms.Label
-$funktion3Titel.Text = "Funktion 3"
+# [ÄNDERUNG - GEÄNDERT] vorher: "Funktion 3" (Platzhalter)
+$funktion3Titel.Text = "Windows Update"
 $funktion3Titel.Location = New-Object System.Drawing.Point(90, 15)
 $funktion3Titel.Size = New-Object System.Drawing.Size(330, 30)
 $funktion3Titel.Font = New-Object System.Drawing.Font(
@@ -930,118 +753,322 @@ $hinweis.ForeColor = [System.Drawing.Color]::FromArgb(100, 120, 130)
 
 $hauptForm.Controls.Add($hinweis)
 
-# ####################################################################
-#  [Ä4] NEU: Prüfergebnisse in das Hauptfenster eintragen
-#  --------------------------------------------------------------------
-#  Ersetzt die Platzhalter der GUI durch die echten Ergebnisse.
-#  Der GUI-Code oben ist unverändert, hier werden nur Texte und
-#  Farben gesetzt, bevor das Hauptfenster angezeigt wird.
-# ####################################################################
+# --------------------------------------------
+# Hauptfenster anzeigen
+# --------------------------------------------
 
-# Trustscore und Status aus Teil 2.
-# Die Farbe ($Color) kommt aus der Trustscore-Berechnung (grün / orange / rot).
-$trustScore.Text      = "$TrustscoreWert"
-$trustScore.ForeColor = [System.Drawing.ColorTranslator]::FromHtml($Color)
-$statusText.Text      = $Status
-$statusText.ForeColor = [System.Drawing.ColorTranslator]::FromHtml($Color)
+# [ÄNDERUNG - VERSCHOBEN] Die Zeile "[void]$hauptForm.ShowDialog()" stand bisher hier.
+# Sie steht jetzt ganz am Ende der Datei (Teil 4), weil vorher noch die
+# Funktionen aus Teil 3 und Teil 4 definiert werden müssen.
 
-# Funktionskarten mit den Ergebnissen aus [Ä3].
-# Die Farben stammen aus der GUI:
-#   grün   = in Ordnung  (wie Karte 1 und 2 im Original)
-#   orange = Problem     (wie Karte 3 im Original)
-function Set-FunktionsKarte {
-    param($Karte, $TitelLabel, $StatusLabel, $Name, $Ergebnis)
 
-    $TitelLabel.Text = $Name
 
-    if ($Ergebnis -eq 0) {
-        $StatusLabel.Text      = "Status: In Ordnung"
-        $StatusLabel.ForeColor = [System.Drawing.Color]::FromArgb(23, 115, 75)
-        $Karte.BackColor       = [System.Drawing.Color]::FromArgb(232, 245, 237)
+# ====================================================================
+# main.ps1 - TEIL 3: Trustscore berechnen
+# ====================================================================
+
+# [ÄNDERUNG - VERSCHOBEN] Die STA-Prüfung ("WPF braucht STA") stand bisher hier.
+# Sie steht jetzt unverändert ganz oben in der Datei.
+
+# [ÄNDERUNG - DEAKTIVIERT] WPF wird nicht mehr geladen, weil der Trustscore
+# jetzt im Windows-Forms-Hauptfenster (Teil 2) angezeigt wird.
+# Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+
+# [ÄNDERUNG - NEU] Die Berechnung ist jetzt in die Funktion Get-Trustscore
+# verpackt. So kann das Hauptfenster sie aufrufen, auch mehrmals über den
+# Button "Erneut überprüfen". Die Zeilen der Berechnung sind unverändert,
+# sie sind nur eingerückt.
+function Get-Trustscore {
+
+    # Trustscore berechnen
+    # Rohpunkte: Virenschutz 15 + Firewall 15 + Updates 10 = 40
+    # Anzeige:   auf 100 umgerechnet (15 = 37.5 %, 10 = 25 %)
+    # Ein Check, der nicht ausgefuehrt werden kann, zaehlt als 0 Punkte
+    # (er faellt NICHT aus der Wertung).
+
+    $Score    = 0
+    $MaxScore = 0
+
+    # 1) Virenschutz aktiv (15)
+    $MaxScore += 15
+    $avOk = $false
+    try {
+        $mp = Get-MpComputerStatus -ErrorAction Stop
+        if ($mp.AntivirusEnabled -and $mp.RealTimeProtectionEnabled) { $avOk = $true }
+    } catch { }
+    if (-not $avOk) {
+        # Drittanbieter-Virenschutz erkennen (nur Windows-Client, auf Server gibt es SecurityCenter2 nicht)
+        try {
+            $av = Get-CimInstance -Namespace 'root/SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction Stop
+            if ($av | Where-Object { $_.productState -band 0x1000 }) { $avOk = $true }   # 0x1000 = Echtzeitschutz an
+        } catch { }
     }
-    else {
-        # 1 = Problem. Liefert eine Prüfung gar kein Ergebnis,
-        # wird sicherheitshalber ebenfalls "Problem" angezeigt.
-        $StatusLabel.Text      = "Status: Problem gefunden"
-        $StatusLabel.ForeColor = [System.Drawing.Color]::FromArgb(200, 80, 20)
-        $Karte.BackColor       = [System.Drawing.Color]::FromArgb(255, 243, 229)
+    if ($avOk) { $Score += 15 }
+
+    # 2) Firewall aktiv (15) - alle Profile (Domain, Privat, Öffentlich) muessen an sein
+    $MaxScore += 15
+    try {
+        $fw = Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop
+        if ($fw -and -not ($fw | Where-Object { "$($_.Enabled)" -ne 'True' })) { $Score += 15 }
+    } catch { }
+
+    # 3) Windows-Updates (10) - letztes Update hoechstens 45 Tage alt
+    $MaxScore += 10
+    try {
+        $last = Get-HotFix -ErrorAction Stop | Where-Object { $_.InstalledOn } | Sort-Object InstalledOn -Descending | Select-Object -First 1
+        if ($last -and ((Get-Date) - $last.InstalledOn).Days -le 45) { $Score += 10 }
+    } catch { }
+
+    # Kaufmännisch runden (62.5 -> 63), nicht .NET-Standard (62.5 -> 62)
+    $Trustscore = [int][Math]::Round($Score / $MaxScore * 100, [MidpointRounding]::AwayFromZero)
+
+    if ($Trustscore -ge 90)     { $Status = 'Gut';                $Color = '#7AC943' }
+    elseif ($Trustscore -ge 70) { $Status = 'Noch nicht optimal'; $Color = '#F5A623' }
+    else                        { $Status = 'Kritisch';           $Color = '#E53935' }
+
+    # [ÄNDERUNG - NEU] Ergebnis an das Hauptfenster zurückgeben:
+    # Score (0-100), Status-Text und Farbe.
+    [PSCustomObject]@{
+        Trustscore = $Trustscore
+        Status     = $Status
+        Color      = $Color
     }
 }
 
-Set-FunktionsKarte -Karte $funktion1 -TitelLabel $funktion1Titel -StatusLabel $funktion1Status -Name "Windows Defender" -Ergebnis $ergebnisDefender
-Set-FunktionsKarte -Karte $funktion2 -TitelLabel $funktion2Titel -StatusLabel $funktion2Status -Name "Windows-Firewall" -Ergebnis $ergebnisFirewall
-Set-FunktionsKarte -Karte $funktion3 -TitelLabel $funktion3Titel -StatusLabel $funktion3Status -Name "Windows Update"   -Ergebnis $ergebnisUpdate
 
-# Hinweis unten: Die Werte sind jetzt echte Prüfergebnisse,
-# deshalb wird der Text "Beispielansicht - ..." ersetzt.
-$hinweis.Text = "ⓘ Ergebnis der Prüfung beim Start. Details zu jeder Prüfung stehen im PowerShell-Fenster."
+# [ÄNDERUNG - DEAKTIVIERT] Das eigene WPF-Fenster für den Trustscore ist
+# auskommentiert (zwischen <# und #>). Der Score erscheint jetzt im
+# Hauptfenster; sonst würde sich nach dem Schliessen noch ein zweites
+# Fenster öffnen. Der Code ist unverändert und kann wieder aktiviert werden.
+<#
+# Anzeige wie auf dem Bild
+[xml]$Xaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStartupLocation="CenterScreen" Background="White" FontFamily="Segoe UI">
+  <DockPanel>
+  
+    <!-- Hauptbereich -->
+    <Border Margin="20" BorderBrush="#707070" BorderThickness="1" Padding="24">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
-# ####################################################################
-#  [Ä5] NEU: Runder Trustscore-Kreis im Hauptfenster
-#  --------------------------------------------------------------------
-#  Zeichnet den Score-Kreis aus dem Trustscore-Script (dort Zeilen
-#  73-82 und 127-138) links in das Feld "Dein Sicherheitsstatus".
-#  Gezeichnet wird mit Windows Forms im Paint-Ereignis von $statusPanel.
-#  Verwendet werden $TrustscoreWert und $Color aus Teil 2.
-#
-#  Masse: Das Feld ist 125 hoch. Der Ring hat Durchmesser 104 und
-#  Strichdicke 10, sein Mittelpunkt liegt bei x = 120, y = 61.
-#  x = 120 ist die Mitte der bisherigen Score-Zahl.
-# ####################################################################
+        <!-- Score-Kreis -->
+        <Grid Width="150" Height="150">
+          <Ellipse Stroke="#E5E7EB" StrokeThickness="10"/>
+          <Path x:Name="ScoreArc" StrokeThickness="10" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock Text="Score" HorizontalAlignment="Center"/>
+            <TextBlock x:Name="TxtScore" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center"/>
+            <TextBlock Text="von 100" HorizontalAlignment="Center"/>
+          </StackPanel>
+        </Grid>
 
-# Die zwei Labels der GUI ausblenden. Zahl und "von 100" zeichnet der
-# Kreis selbst, die Labels würden sonst einen Teil des Rings überdecken.
-$trustScore.Visible        = $false
-$scoreBeschriftung.Visible = $false
+        <!-- Pfeil -->
+        <Path Grid.Column="1" Stroke="Black" StrokeThickness="1.5" Fill="Black" VerticalAlignment="Center" Margin="8,0"
+              Data="M0,5 L18,5 M18,0 L26,5 L18,10 Z"/>
 
-$statusPanel.Add_Paint({
-    param($sender, $e)
+        <!-- Ladebalken -->
+        <StackPanel Grid.Column="2" Width="160" VerticalAlignment="Center">
+          <ProgressBar x:Name="Bar" Height="16" Minimum="0" Maximum="100"/>
+          <TextBlock x:Name="TxtBar" HorizontalAlignment="Center" Margin="0,4,0,0" Foreground="#6B7280"/>
+        </StackPanel>
 
-    $g = $e.Graphics
-    $g.SmoothingMode     = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-    $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAlias
+        <!-- Sicherheitsstatus -->
+        <StackPanel Grid.Column="3" Margin="50,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+          <Border BorderBrush="#707070" BorderThickness="1" Padding="30,6">
+            <TextBlock Text="Dein Sicherheitsstatus" FontSize="24"/>
+          </Border>
+          <Border BorderBrush="#707070" BorderThickness="1" Padding="14,6" HorizontalAlignment="Left">
+            <TextBlock x:Name="TxtStatus" FontSize="20" FontWeight="SemiBold"/>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </DockPanel>
+</Window>
+'@
 
-    $scoreFarbe = [System.Drawing.ColorTranslator]::FromHtml($Color)
+$Window    = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $Xaml))
+$ScoreArc  = $Window.FindName('ScoreArc')
+$TxtScore  = $Window.FindName('TxtScore')
+$Bar       = $Window.FindName('Bar')
+$TxtBar    = $Window.FindName('TxtBar')
+$TxtStatus = $Window.FindName('TxtStatus')
 
-    # Grauer Ring im Hintergrund (wie im Trustscore-Script: #E5E7EB, Dicke 10)
-    $stiftGrau = New-Object System.Drawing.Pen([System.Drawing.ColorTranslator]::FromHtml('#E5E7EB'), 10)
-    $g.DrawEllipse($stiftGrau, 68, 9, 104, 104)
+$Brush = (New-Object Windows.Media.BrushConverter).ConvertFromString($Color)
 
-    # Farbiger Bogen passend zum Score: Start oben (-90 Grad), im Uhrzeigersinn
-    if ($TrustscoreWert -gt 0) {
-        $stiftScore = New-Object System.Drawing.Pen($scoreFarbe, 10)
-        $stiftScore.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-        $stiftScore.EndCap   = [System.Drawing.Drawing2D.LineCap]::Round
-        $winkel = [single](360 * [Math]::Min(100, $TrustscoreWert) / 100)
-        $g.DrawArc($stiftScore, [single]68, [single]9, [single]104, [single]104, [single]-90, $winkel)
-        $stiftScore.Dispose()
+# Werte setzen
+$TxtScore.Text        = $Trustscore
+$Bar.Value            = $Trustscore
+$Bar.Foreground       = $Brush
+$TxtBar.Text          = "$Trustscore %"
+$TxtStatus.Text       = $Status
+$TxtStatus.Foreground = $Brush
+$ScoreArc.Stroke      = $Brush
+
+# Kreisbogen passend zum Score zeichnen (Start oben, im Uhrzeigersinn)
+$r = 70; $c = 75
+$p = [Math]::Min(99.99, $Trustscore) / 100
+if ($p -gt 0) {
+    $angle = 2 * [Math]::PI * $p
+    $x = $c + $r * [Math]::Sin($angle)
+    $y = $c - $r * [Math]::Cos($angle)
+    if ($p -gt 0.5) { $large = 1 } else { $large = 0 }
+    $inv = [Globalization.CultureInfo]::InvariantCulture
+    $ScoreArc.Data = [Windows.Media.Geometry]::Parse(
+        [string]::Format($inv, 'M {0},{1} A {2},{2} 0 {3} 1 {4},{5}', $c, ($c - $r), $r, $large, $x, $y))
+}
+
+[void]$Window.ShowDialog()
+#>
+
+
+
+# ====================================================================
+# main.ps1 - TEIL 4: Verknüpfung von GUI, Trustscore und Prüffunktionen
+# [ÄNDERUNG - NEU] Dieser ganze Teil ist neu. Er verbindet:
+#   - die Prüffunktionen aus Teil 1  -> mit den drei Kacheln im Hauptfenster
+#   - den Trustscore aus Teil 3      -> mit dem Statusbereich im Hauptfenster
+# ====================================================================
+
+# [ÄNDERUNG - NEU] Farben für die Kacheln. Es sind die gleichen Farbwerte,
+# die in Teil 2 schon verwendet werden (grün = in Ordnung, orange = Problem).
+$farbeOkHintergrund      = [System.Drawing.Color]::FromArgb(232, 245, 237)
+$farbeOkText             = [System.Drawing.Color]::FromArgb(23, 115, 75)
+$farbeProblemHintergrund = [System.Drawing.Color]::FromArgb(255, 243, 229)
+$farbeProblemText        = [System.Drawing.Color]::FromArgb(200, 80, 20)
+
+# [ÄNDERUNG - NEU] Tooltip: zeigt die Detailmeldungen einer Prüfung an,
+# wenn man den Mauszeiger auf eine Kachel hält (bleibt 20 Sekunden sichtbar).
+$kachelTip = New-Object System.Windows.Forms.ToolTip
+$kachelTip.AutoPopDelay = 20000
+
+# [ÄNDERUNG - NEU] Führt EINE Prüffunktion aus Teil 1 aus und zeigt das
+# Ergebnis in einer Kachel an. Die Prüffunktionen selbst bleiben unverändert.
+function Show-Pruefergebnis {
+
+    param(
+        [string]$Funktion,   # Name der Prüffunktion aus Teil 1, z.B. 'Test-WindowsFirewall'
+        $Kachel,             # Panel der Kachel (z.B. $funktion1)
+        $StatusLabel         # Status-Label in der Kachel (z.B. $funktion1Status)
+    )
+
+    # Solange nichts anderes bewiesen ist, gilt die Prüfung als Problem.
+    $problem   = $true
+    $meldungen = @()
+
+    try {
+        # Die Prüffunktionen schreiben ihre Meldungen mit Write-Host und geben
+        # am Schluss 0 (in Ordnung) oder 1 (Problem) zurück.
+        # "6>&1" leitet die Write-Host-Meldungen in die Variable um, damit sie
+        # im Fenster angezeigt werden können.
+        $ausgabe = & $Funktion 6>&1
+
+        # Meldungen (Write-Host) herausfiltern. Der Konsolen-Tipp zu -Search
+        # wird weggelassen, weil er im Fenster nichts nützt.
+        $meldungen = @($ausgabe |
+            Where-Object { $_ -is [System.Management.Automation.InformationRecord] } |
+            ForEach-Object { "$_" } |
+            Where-Object { $_ -notlike 'Tipp:*' })
+
+        # Rückgabewert (0 oder 1) herausfiltern. Fehlt er, gilt es als Problem.
+        $code    = @($ausgabe | Where-Object { $_ -is [int] }) | Select-Object -Last 1
+        $problem = ($code -ne 0)
+    }
+    catch {
+        $meldungen = @("Die Prüfung konnte nicht ausgeführt werden: $($_.Exception.Message)")
     }
 
-    # Zahl und "von 100" in der Mitte des Kreises
-    $mitte = New-Object System.Drawing.StringFormat
-    $mitte.Alignment     = [System.Drawing.StringAlignment]::Center
-    $mitte.LineAlignment = [System.Drawing.StringAlignment]::Center
+    # Kachel einfärben und Status-Text setzen
+    if ($problem) {
+        $StatusLabel.Text      = "Status: Problem gefunden"
+        $StatusLabel.ForeColor = $farbeProblemText
+        $Kachel.BackColor      = $farbeProblemHintergrund
+    }
+    else {
+        $StatusLabel.Text      = "Status: In Ordnung"
+        $StatusLabel.ForeColor = $farbeOkText
+        $Kachel.BackColor      = $farbeOkHintergrund
+    }
 
-    $schriftZahl  = New-Object System.Drawing.Font("Segoe UI", 26, [System.Drawing.FontStyle]::Bold)
-    $schriftKlein = New-Object System.Drawing.Font("Segoe UI", 9)
-    $pinselZahl   = New-Object System.Drawing.SolidBrush($scoreFarbe)
-    $pinselKlein  = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(50, 65, 56))
+    # Detailmeldungen als Tooltip an die Kachel und an alles darin hängen
+    $tipText = $meldungen -join "`r`n"
+    foreach ($element in @($Kachel) + @($Kachel.Controls)) {
+        $kachelTip.SetToolTip($element, $tipText)
+    }
 
-    $g.DrawString("$TrustscoreWert", $schriftZahl,  $pinselZahl,  (New-Object System.Drawing.PointF(120, 53)), $mitte)
-    $g.DrawString("von 100",         $schriftKlein, $pinselKlein, (New-Object System.Drawing.PointF(120, 86)), $mitte)
+    # Kachel sofort neu zeichnen
+    $Kachel.Refresh()
+}
 
-    # Zeichenwerkzeuge wieder freigeben
-    $stiftGrau.Dispose()
-    $schriftZahl.Dispose()
-    $schriftKlein.Dispose()
-    $pinselZahl.Dispose()
-    $pinselKlein.Dispose()
-    $mitte.Dispose()
+# [ÄNDERUNG - NEU] Führt alle Prüfungen aus und aktualisiert das ganze
+# Hauptfenster. Wird beim Öffnen des Fensters und beim Klick auf
+# "Erneut überprüfen" aufgerufen.
+function Update-Sicherheitsanzeige {
+
+    # Während der Prüfung: Sanduhr anzeigen, Button sperren, Texte auf "wird geprüft" setzen
+    $hauptForm.Cursor      = [System.Windows.Forms.Cursors]::WaitCursor
+    $erneutPruefen.Enabled = $false
+
+    $trustScore.Text      = "..."
+    $statusText.Text      = "Dein Gerät wird überprüft ..."
+    $funktion1Status.Text = "Status: wird geprüft ..."
+    $funktion2Status.Text = "Status: wird geprüft ..."
+    $funktion3Status.Text = "Status: wird geprüft ..."
+    $hinweis.Text         = "ⓘ Überprüfung läuft ..."
+
+    # Fenster sofort neu zeichnen, damit die Texte sichtbar sind, bevor die Prüfungen laufen
+    $hauptForm.Refresh()
+
+    try {
+        # Kachel 1-3: Prüffunktionen aus Teil 1
+        Show-Pruefergebnis -Funktion 'Test-WindowsDefender' -Kachel $funktion1 -StatusLabel $funktion1Status
+        Show-Pruefergebnis -Funktion 'Test-WindowsFirewall' -Kachel $funktion2 -StatusLabel $funktion2Status
+        Show-Pruefergebnis -Funktion 'Test-WindowsUpdate'   -Kachel $funktion3 -StatusLabel $funktion3Status
+
+        # Trustscore aus Teil 3 berechnen und oben im Statusbereich anzeigen
+        $ergebnis = Get-Trustscore
+
+        $trustScore.Text      = "$($ergebnis.Trustscore)"
+        $trustScore.ForeColor = [System.Drawing.ColorTranslator]::FromHtml($ergebnis.Color)
+        $statusText.Text      = $ergebnis.Status
+
+        # Der Hinweis "Beispielansicht" stimmt jetzt nicht mehr: es sind echte Ergebnisse.
+        $hinweis.Text = "ⓘ Letzte Überprüfung: $(Get-Date -Format 'dd.MM.yyyy HH:mm:ss') – für Details den Mauszeiger auf eine Kachel halten."
+    }
+    finally {
+        # Egal ob erfolgreich oder nicht: Button und Mauszeiger wieder freigeben
+        $erneutPruefen.Enabled = $true
+        $hauptForm.Cursor      = [System.Windows.Forms.Cursors]::Default
+    }
+}
+
+# [ÄNDERUNG - NEU] Beim Öffnen des Hauptfensters automatisch überprüfen
+$hauptForm.Add_Shown({
+    Update-Sicherheitsanzeige
+})
+
+# [ÄNDERUNG - NEU] Button "Erneut überprüfen" führt die Überprüfung noch einmal aus
+$erneutPruefen.Add_Click({
+    Update-Sicherheitsanzeige
+})
+
+# [ÄNDERUNG - NEU] Tooltip aufräumen, wenn das Hauptfenster geschlossen wird
+$hauptForm.Add_FormClosed({
+    $kachelTip.Dispose()
 })
 
 # --------------------------------------------
 # Hauptfenster anzeigen
 # --------------------------------------------
 
+# [ÄNDERUNG - VERSCHOBEN] Diese Zeile stand bisher am Ende von Teil 2.
+# Sie muss ganz am Schluss stehen, weil das Fenster erst geöffnet werden
+# darf, wenn alle Funktionen (Teil 3 und Teil 4) definiert sind.
 [void]$hauptForm.ShowDialog()
-Claude hat die Antwort abgeschlossen
