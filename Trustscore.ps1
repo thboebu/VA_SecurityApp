@@ -31,7 +31,7 @@ if (-not $avOk) {
 }
 if ($avOk) { $Score += 15 }
 
-# 2) Firewall aktiv (15) - alle Profile (Domain, Privat, Oeffentlich) muessen an sein
+# 2) Firewall aktiv (15) - alle Profile (Domain, Privat, Öffentlich) muessen an sein
 $MaxScore += 15
 try {
     $fw = Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop
@@ -45,7 +45,7 @@ try {
     if ($last -and ((Get-Date) - $last.InstalledOn).Days -le 45) { $Score += 10 }
 } catch { }
 
-# Kaufmaennisch runden (62.5 -> 63), nicht .NET-Standard (62.5 -> 62)
+# Kaufmännisch runden (62.5 -> 63), nicht .NET-Standard (62.5 -> 62)
 $Trustscore = [int][Math]::Round($Score / $MaxScore * 100, [MidpointRounding]::AwayFromZero)
 
 if ($Trustscore -ge 90)     { $Status = 'Gut';                $Color = '#7AC943' }
