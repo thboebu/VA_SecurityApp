@@ -12,6 +12,36 @@
 #   DEAKTIVIERT  = Code auskommentiert, aber nicht gelöscht
 #
 # Alles ohne Markierung ist der unveränderte Originalcode.
+# --------------------------------------------------------------------
+# [ÄNDERUNG 2] Zweite Ausbaustufe: "Einstellungen öffnen"
+# Alles, was für den Sprung in die Windows-Einstellungen eingefügt oder
+# verändert wurde, ist mit [ÄNDERUNG 2] markiert (gleiche Zusätze wie oben:
+# NEU / GEÄNDERT / VERSCHOBEN / DEAKTIVIERT).
+# Mit Strg+F nach "[ÄNDERUNG 2" suchen, um nur diese Stellen zu finden.
+#
+# Was dazugekommen ist:
+#   - Jede Kachel hat einen Button "Einstellungen öffnen". Er erscheint nur,
+#     wenn die Prüfung dieser Kachel ein Problem gefunden hat.
+#   - Die Funktion Open-Einstellungen (Teil 4) öffnet die passende Seite:
+#       Defender -> Windows-Sicherheit, Viren- & Bedrohungsschutz
+#       Firewall -> Windows-Sicherheit, Firewall- & Netzwerkschutz
+#       Update   -> Einstellungen, Windows Update
+#   - Der Button "Alle empfohlenen Funktionen aktivieren" öffnet nach einer
+#     Rückfrage die Einstellungen aller Bereiche mit Problem.
+# --------------------------------------------------------------------
+# [ÄNDERUNG 3] Dritte Ausbaustufe: Schrift passt sich der Kachel an
+# Markierung: [ÄNDERUNG 3] (Strg+F).
+#
+# Problem: Windows zeichnet die Schrift je nach Anzeigeskalierung grösser
+# (100 %, 125 %, 150 % - siehe Einstellungen > System > Anzeige). Die Breite
+# der Kacheln ist aber in Pixeln fix. Bei 150 % wurden die Texte deshalb
+# abgeschnitten ("Windows Defe" statt "Windows Defender").
+#
+# Lösung: Die neue Funktion Set-PassendeSchrift (Teil 4) misst vor dem
+# Anzeigen, wie breit der Text wirklich wird, und wählt die grösste
+# Schriftgrösse, bei der er noch in das Kästchen passt. Dadurch sieht die
+# App auf jedem Laptop richtig aus - auch auf denen von Thomas und Tenzin,
+# wenn dort eine andere Skalierung eingestellt ist.
 # ====================================================================
 
 # [ÄNDERUNG - VERSCHOBEN] Diese STA-Prüfung stand bisher am Anfang von
@@ -601,22 +631,58 @@ $funktion1.Controls.Add($icon1)
 $funktion1Titel = New-Object System.Windows.Forms.Label
 # [ÄNDERUNG - GEÄNDERT] vorher: "Funktion 1" (Platzhalter)
 $funktion1Titel.Text = "Windows Defender"
-$funktion1Titel.Location = New-Object System.Drawing.Point(90, 15)
-$funktion1Titel.Size = New-Object System.Drawing.Size(330, 30)
+# [ÄNDERUNG 3 - GEÄNDERT] vorher: Location(90, 15) / Size(195, 30).
+# Der Titel steht jetzt weiter oben und darf die ganze Kachelbreite nutzen:
+# Der Button sitzt tiefer, darum stört er hier nicht mehr.
+$funktion1Titel.Location = New-Object System.Drawing.Point(90, 8)
+$funktion1Titel.Size = New-Object System.Drawing.Size(300, 30)
+# Die Grösse 13 ist nur der Startwert. Set-PassendeSchrift (Teil 4)
+# verkleinert sie, falls der Text sonst nicht in die Kachel passt.
 $funktion1Titel.Font = New-Object System.Drawing.Font(
     "Segoe UI", 13, [System.Drawing.FontStyle]::Bold
 )
+$funktion1Titel.TextAlign = [System.Drawing.ContentAlignment]::MiddleLeft
 
 $funktion1.Controls.Add($funktion1Titel)
 
 # Status Platzhalter
 $funktion1Status = New-Object System.Windows.Forms.Label
-$funktion1Status.Text = "Status: Platzhalter"
-$funktion1Status.Location = New-Object System.Drawing.Point(90, 50)
-$funktion1Status.Size = New-Object System.Drawing.Size(330, 30)
+$funktion1Status.Text = "Platzhalter"
+# [ÄNDERUNG 3 - GEÄNDERT] vorher: Location(90, 45) / Size(190, 45) und
+# der Text begann mit "Status: ". Das Wort ist weggefallen, weil der Titel
+# direkt darüber schon sagt, worum es geht - so bleibt der Text kurz genug
+# und die Schrift muss nicht winzig werden.
+$funktion1Status.Location = New-Object System.Drawing.Point(90, 42)
+$funktion1Status.Size = New-Object System.Drawing.Size(195, 48)
+# [ÄNDERUNG 3 - NEU] Eigene Schrift statt der 12 aus dem Fenster, damit
+# Set-PassendeSchrift einen festen Startwert hat.
+$funktion1Status.Font = New-Object System.Drawing.Font(
+    "Segoe UI", 11, [System.Drawing.FontStyle]::Regular
+)
+$funktion1Status.TextAlign = [System.Drawing.ContentAlignment]::MiddleLeft
 $funktion1Status.ForeColor = [System.Drawing.Color]::FromArgb(23, 115, 75)
 
 $funktion1.Controls.Add($funktion1Status)
+
+# [ÄNDERUNG 2 - NEU] Button, der die Windows-Einstellungen zum Defender öffnet.
+# Visible = $false: Der Button ist am Anfang unsichtbar und wird erst
+# eingeblendet, wenn die Prüfung ein Problem gefunden hat (Teil 4,
+# Funktion Show-Pruefergebnis). Der Klick wird ebenfalls in Teil 4 verknüpft.
+$funktion1Button = New-Object System.Windows.Forms.Button
+# [ÄNDERUNG 3 - GEÄNDERT] vorher: Text "Einstellungen öffnen",
+# Location(285, 47), Size(150, 40), Schrift 9.5.
+$funktion1Button.Text = "Einstellungen"
+$funktion1Button.Location = New-Object System.Drawing.Point(295, 40)
+$funktion1Button.Size = New-Object System.Drawing.Size(143, 45)
+$funktion1Button.Font = New-Object System.Drawing.Font(
+    "Segoe UI", 10, [System.Drawing.FontStyle]::Bold
+)
+$funktion1Button.BackColor = [System.Drawing.Color]::White
+$funktion1Button.ForeColor = [System.Drawing.Color]::FromArgb(200, 80, 20)
+$funktion1Button.FlatStyle = "Flat"
+$funktion1Button.Visible = $false
+
+$funktion1.Controls.Add($funktion1Button)
 
 # --------------------------------------------
 # Sicherheitsfunktion 2 - Platzhalter
@@ -644,22 +710,46 @@ $funktion2.Controls.Add($icon2)
 $funktion2Titel = New-Object System.Windows.Forms.Label
 # [ÄNDERUNG - GEÄNDERT] vorher: "Funktion 2" (Platzhalter)
 $funktion2Titel.Text = "Windows-Firewall"
-$funktion2Titel.Location = New-Object System.Drawing.Point(90, 15)
-$funktion2Titel.Size = New-Object System.Drawing.Size(330, 30)
+# [ÄNDERUNG 3 - GEÄNDERT] vorher: Location(90, 15) / Size(195, 30)
+$funktion2Titel.Location = New-Object System.Drawing.Point(90, 8)
+$funktion2Titel.Size = New-Object System.Drawing.Size(300, 30)
 $funktion2Titel.Font = New-Object System.Drawing.Font(
     "Segoe UI", 13, [System.Drawing.FontStyle]::Bold
 )
+$funktion2Titel.TextAlign = [System.Drawing.ContentAlignment]::MiddleLeft
 
 $funktion2.Controls.Add($funktion2Titel)
 
 # Status Platzhalter
 $funktion2Status = New-Object System.Windows.Forms.Label
-$funktion2Status.Text = "Status: Platzhalter"
-$funktion2Status.Location = New-Object System.Drawing.Point(90, 50)
-$funktion2Status.Size = New-Object System.Drawing.Size(330, 30)
+$funktion2Status.Text = "Platzhalter"
+# [ÄNDERUNG 3 - GEÄNDERT] vorher: Location(90, 45) / Size(190, 45),
+# Text mit "Status: " davor, Schrift 12 aus dem Fenster
+$funktion2Status.Location = New-Object System.Drawing.Point(90, 42)
+$funktion2Status.Size = New-Object System.Drawing.Size(195, 48)
+$funktion2Status.Font = New-Object System.Drawing.Font(
+    "Segoe UI", 11, [System.Drawing.FontStyle]::Regular
+)
+$funktion2Status.TextAlign = [System.Drawing.ContentAlignment]::MiddleLeft
 $funktion2Status.ForeColor = [System.Drawing.Color]::FromArgb(23, 115, 75)
 
 $funktion2.Controls.Add($funktion2Status)
+
+# [ÄNDERUNG 2 - NEU] Button, der die Einstellungen der Firewall öffnet
+$funktion2Button = New-Object System.Windows.Forms.Button
+# [ÄNDERUNG 3 - GEÄNDERT] kürzerer Text, tiefer platziert, grösserer Startwert
+$funktion2Button.Text = "Einstellungen"
+$funktion2Button.Location = New-Object System.Drawing.Point(295, 40)
+$funktion2Button.Size = New-Object System.Drawing.Size(143, 45)
+$funktion2Button.Font = New-Object System.Drawing.Font(
+    "Segoe UI", 10, [System.Drawing.FontStyle]::Bold
+)
+$funktion2Button.BackColor = [System.Drawing.Color]::White
+$funktion2Button.ForeColor = [System.Drawing.Color]::FromArgb(200, 80, 20)
+$funktion2Button.FlatStyle = "Flat"
+$funktion2Button.Visible = $false
+
+$funktion2.Controls.Add($funktion2Button)
 
 # --------------------------------------------
 # Sicherheitsfunktion 3 - Platzhalter
@@ -687,22 +777,46 @@ $funktion3.Controls.Add($icon3)
 $funktion3Titel = New-Object System.Windows.Forms.Label
 # [ÄNDERUNG - GEÄNDERT] vorher: "Funktion 3" (Platzhalter)
 $funktion3Titel.Text = "Windows Update"
-$funktion3Titel.Location = New-Object System.Drawing.Point(90, 15)
-$funktion3Titel.Size = New-Object System.Drawing.Size(330, 30)
+# [ÄNDERUNG 3 - GEÄNDERT] vorher: Location(90, 15) / Size(195, 30)
+$funktion3Titel.Location = New-Object System.Drawing.Point(90, 8)
+$funktion3Titel.Size = New-Object System.Drawing.Size(300, 30)
 $funktion3Titel.Font = New-Object System.Drawing.Font(
     "Segoe UI", 13, [System.Drawing.FontStyle]::Bold
 )
+$funktion3Titel.TextAlign = [System.Drawing.ContentAlignment]::MiddleLeft
 
 $funktion3.Controls.Add($funktion3Titel)
 
 # Status Platzhalter
 $funktion3Status = New-Object System.Windows.Forms.Label
-$funktion3Status.Text = "Status: Platzhalter"
-$funktion3Status.Location = New-Object System.Drawing.Point(90, 50)
-$funktion3Status.Size = New-Object System.Drawing.Size(330, 30)
+$funktion3Status.Text = "Platzhalter"
+# [ÄNDERUNG 3 - GEÄNDERT] vorher: Location(90, 45) / Size(190, 45),
+# Text mit "Status: " davor, Schrift 12 aus dem Fenster
+$funktion3Status.Location = New-Object System.Drawing.Point(90, 42)
+$funktion3Status.Size = New-Object System.Drawing.Size(195, 48)
+$funktion3Status.Font = New-Object System.Drawing.Font(
+    "Segoe UI", 11, [System.Drawing.FontStyle]::Regular
+)
+$funktion3Status.TextAlign = [System.Drawing.ContentAlignment]::MiddleLeft
 $funktion3Status.ForeColor = [System.Drawing.Color]::FromArgb(200, 80, 20)
 
 $funktion3.Controls.Add($funktion3Status)
+
+# [ÄNDERUNG 2 - NEU] Button, der die Einstellungen von Windows Update öffnet
+$funktion3Button = New-Object System.Windows.Forms.Button
+# [ÄNDERUNG 3 - GEÄNDERT] kürzerer Text, tiefer platziert, grösserer Startwert
+$funktion3Button.Text = "Einstellungen"
+$funktion3Button.Location = New-Object System.Drawing.Point(295, 40)
+$funktion3Button.Size = New-Object System.Drawing.Size(143, 45)
+$funktion3Button.Font = New-Object System.Drawing.Font(
+    "Segoe UI", 10, [System.Drawing.FontStyle]::Bold
+)
+$funktion3Button.BackColor = [System.Drawing.Color]::White
+$funktion3Button.ForeColor = [System.Drawing.Color]::FromArgb(200, 80, 20)
+$funktion3Button.FlatStyle = "Flat"
+$funktion3Button.Visible = $false
+
+$funktion3.Controls.Add($funktion3Button)
 
 # --------------------------------------------
 # Alle empfohlenen Funktionen aktivieren
@@ -749,6 +863,9 @@ $hinweis.Size = New-Object System.Drawing.Size(920, 30)
 $hinweis.Font = New-Object System.Drawing.Font(
     "Segoe UI", 10
 )
+# [ÄNDERUNG 3 - NEU] Falls der Text doch einmal zu lang ist, endet er mit
+# "..." statt mitten im Wort abgeschnitten zu werden.
+$hinweis.AutoEllipsis = $true
 $hinweis.ForeColor = [System.Drawing.Color]::FromArgb(100, 120, 130)
 
 $hauptForm.Controls.Add($hinweis)
@@ -944,10 +1061,167 @@ $farbeOkText             = [System.Drawing.Color]::FromArgb(23, 115, 75)
 $farbeProblemHintergrund = [System.Drawing.Color]::FromArgb(255, 243, 229)
 $farbeProblemText        = [System.Drawing.Color]::FromArgb(200, 80, 20)
 
+# [ÄNDERUNG 3 - NEU] Sucht die grösste Schriftgrösse, bei der der Text noch
+# in ein Steuerelement (Label oder Button) passt.
+#
+# Warum es das braucht: Die Kacheln sind in Pixeln fix (450 x 100). Wie breit
+# ein Text in Pixeln wird, hängt aber von der Anzeigeskalierung von Windows ab
+# (100 %, 125 %, 150 %). Bei 150 % braucht derselbe Text anderthalb mal so
+# viel Platz - darum wurde "Windows Defender" vorher zu "Windows Defe".
+#
+# TextRenderer.MeasureText misst den Text so, wie Windows ihn wirklich
+# zeichnet. Die Schleife probiert von gross nach klein und nimmt die erste
+# Grösse, die hineinpasst.
+#
+# Referenztext: der längste Text, der an dieser Stelle später vorkommen kann.
+# So haben alle drei Kacheln die gleiche Schriftgrösse, auch wenn in der einen
+# "In Ordnung" und in der anderen "Problem gefunden" steht.
+function Set-PassendeSchrift {
+
+    param(
+        $Steuerelement,             # Label oder Button
+        [string]$Referenztext,      # längster möglicher Text (leer = aktueller Text)
+        [single]$MaxGroesse = 12,   # damit wird begonnen
+        [single]$MinGroesse = 7,    # kleiner wird es nicht
+        [int]$Rand = 10             # Reserve in Pixel (Rahmen, Innenabstand)
+    )
+
+    if (-not $Referenztext) {
+        $Referenztext = $Steuerelement.Text
+    }
+
+    # Schriftart und Stil (fett / normal) bleiben, nur die Grösse ändert sich
+    $familie = $Steuerelement.Font.FontFamily
+    $stil    = $Steuerelement.Font.Style
+    $platz   = $Steuerelement.Width - $Rand
+
+    for ($groesse = $MaxGroesse; $groesse -gt $MinGroesse; $groesse -= 0.5) {
+
+        $testschrift = New-Object System.Drawing.Font($familie, $groesse, $stil)
+        $breite      = [System.Windows.Forms.TextRenderer]::MeasureText($Referenztext, $testschrift).Width
+
+        if ($breite -le $platz) {
+            $Steuerelement.Font = $testschrift
+            return $groesse
+        }
+
+        # Diese Grösse war zu breit: Testschrift wieder freigeben
+        $testschrift.Dispose()
+    }
+
+    # Selbst die kleinste Grösse passt nicht: trotzdem die kleinste nehmen
+    $Steuerelement.Font = New-Object System.Drawing.Font($familie, $MinGroesse, $stil)
+    return $MinGroesse
+}
+
 # [ÄNDERUNG - NEU] Tooltip: zeigt die Detailmeldungen einer Prüfung an,
 # wenn man den Mauszeiger auf eine Kachel hält (bleibt 20 Sekunden sichtbar).
 $kachelTip = New-Object System.Windows.Forms.ToolTip
 $kachelTip.AutoPopDelay = 20000
+
+# [ÄNDERUNG 2 - NEU] Merkt sich nach jeder Überprüfung, welcher Bereich ein
+# Problem hat. Der Button "Alle empfohlenen Funktionen aktivieren" liest das
+# aus, damit nur die Einstellungen geöffnet werden, die wirklich nötig sind.
+$problemGefunden = @{
+    Defender = $false
+    Firewall = $false
+    Update   = $false
+}
+
+# [ÄNDERUNG 2 - NEU] Reihenfolge und Klartext-Namen der drei Bereiche.
+# Die Namen erscheinen in den Meldungsfenstern, damit der Benutzer weiss,
+# welche Seite geöffnet wird.
+$bereichsReihenfolge = @('Defender', 'Firewall', 'Update')
+
+$bereichsNamen = @{
+    Defender = 'Windows-Sicherheit > Viren- & Bedrohungsschutz'
+    Firewall = 'Windows-Sicherheit > Firewall- & Netzwerkschutz'
+    Update   = 'Einstellungen > Windows Update'
+}
+
+# [ÄNDERUNG 2 - NEU] Öffnet die Windows-Einstellungen zum passenden Bereich.
+#
+# Windows kennt dafür zwei Adress-Arten (wie "https://" im Browser):
+#   windowsdefender://...  -> Seite in der App "Windows-Sicherheit"
+#   ms-settings:...        -> Seite in den Windows-Einstellungen
+# Es ist pro Bereich mehr als eine Adresse hinterlegt: Nicht jede Seite gibt
+# es in jeder Windows-Version. Die Schleife nimmt die erste, die funktioniert
+# (Fallback). Als letzte Reserve kommt bei der Firewall die alte
+# Systemsteuerung (control.exe firewall.cpl).
+#
+# Wichtig: Es wird nur die Seite geöffnet, nichts automatisch umgestellt.
+# Das Ein- und Ausschalten macht der Benutzer selbst in Windows - so bleibt
+# die Kontrolle bei ihm und es braucht keine Administrator-Rechte.
+function Open-Einstellungen {
+
+    param(
+        [ValidateSet('Defender', 'Firewall', 'Update')]
+        [string]$Bereich
+    )
+
+    $ziele = switch ($Bereich) {
+
+        'Defender' {
+            @(
+                @{ Datei = 'windowsdefender://threatsettings' }   # Viren- & Bedrohungsschutz, Einstellungen
+                @{ Datei = 'windowsdefender://threat' }           # Viren- & Bedrohungsschutz, Übersicht
+                @{ Datei = 'ms-settings:windowsdefender' }        # Windows-Sicherheit allgemein
+            )
+        }
+
+        'Firewall' {
+            @(
+                @{ Datei = 'windowsdefender://network' }                    # Firewall- & Netzwerkschutz
+                @{ Datei = 'ms-settings:windowsdefender' }                  # Windows-Sicherheit allgemein
+                @{ Datei = 'control.exe'; Argumente = 'firewall.cpl' }      # alte Systemsteuerung
+            )
+        }
+
+        'Update' {
+            @(
+                @{ Datei = 'ms-settings:windowsupdate' }          # Windows Update
+                @{ Datei = 'ms-settings:windowsupdate-action' }   # Windows Update + Suche starten
+            )
+        }
+    }
+
+    $geoeffnet = $false
+
+    foreach ($ziel in $ziele) {
+        try {
+            if ($ziel.ContainsKey('Argumente')) {
+                Start-Process -FilePath $ziel.Datei -ArgumentList $ziel.Argumente -ErrorAction Stop
+            }
+            else {
+                Start-Process -FilePath $ziel.Datei -ErrorAction Stop
+            }
+
+            # Hat funktioniert: Schleife verlassen, die weiteren Ziele entfallen
+            $geoeffnet = $true
+            break
+        }
+        catch {
+            # Diese Adresse gibt es auf diesem Windows nicht: naechstes Ziel versuchen
+        }
+    }
+
+    if ($geoeffnet) {
+        # Hinweis unten im Fenster anpassen, damit klar ist, wie es weitergeht
+        # [ÄNDERUNG 3 - GEÄNDERT] kürzer, damit die Zeile auch bei grosser
+        # Anzeigeskalierung ganz ins Fenster passt (der Bereichsname stand
+        # vorher auch noch drin).
+        $hinweis.Text = "ⓘ Einstellungen geöffnet - danach auf 'Erneut überprüfen' klicken."
+    }
+    else {
+        [void][System.Windows.Forms.MessageBox]::Show(
+            "Die Einstellungen konnten nicht automatisch geöffnet werden.`r`n`r`nBitte manuell öffnen:`r`n$($bereichsNamen[$Bereich])",
+            "SecureCheck",
+            [System.Windows.Forms.MessageBoxButtons]::OK,
+            [System.Windows.Forms.MessageBoxIcon]::Warning)
+    }
+
+    return $geoeffnet
+}
 
 # [ÄNDERUNG - NEU] Führt EINE Prüffunktion aus Teil 1 aus und zeigt das
 # Ergebnis in einer Kachel an. Die Prüffunktionen selbst bleiben unverändert.
@@ -956,7 +1230,12 @@ function Show-Pruefergebnis {
     param(
         [string]$Funktion,   # Name der Prüffunktion aus Teil 1, z.B. 'Test-WindowsFirewall'
         $Kachel,             # Panel der Kachel (z.B. $funktion1)
-        $StatusLabel         # Status-Label in der Kachel (z.B. $funktion1Status)
+        $StatusLabel,        # Status-Label in der Kachel (z.B. $funktion1Status)
+
+        # [ÄNDERUNG 2 - NEU] Button der Kachel (z.B. $funktion1Button) und
+        # Name des Bereichs ('Defender', 'Firewall' oder 'Update').
+        $Button,
+        [string]$Bereich
     )
 
     # Solange nichts anderes bewiesen ist, gilt die Prüfung als Problem.
@@ -986,15 +1265,30 @@ function Show-Pruefergebnis {
     }
 
     # Kachel einfärben und Status-Text setzen
+    # [ÄNDERUNG 3 - GEÄNDERT] vorher stand "Status: " vor den Texten. Das ist
+    # weggefallen, damit der Text neben dem Button Platz hat (siehe Teil 2).
     if ($problem) {
-        $StatusLabel.Text      = "Status: Problem gefunden"
+        $StatusLabel.Text      = "Problem gefunden"
         $StatusLabel.ForeColor = $farbeProblemText
         $Kachel.BackColor      = $farbeProblemHintergrund
     }
     else {
-        $StatusLabel.Text      = "Status: In Ordnung"
+        $StatusLabel.Text      = "In Ordnung"
         $StatusLabel.ForeColor = $farbeOkText
         $Kachel.BackColor      = $farbeOkHintergrund
+    }
+
+    # [ÄNDERUNG 2 - NEU] Der Button "Einstellungen öffnen" erscheint nur, wenn
+    # ein Problem gefunden wurde. Ist alles in Ordnung, gibt es nichts zu
+    # ändern und der Button bleibt unsichtbar.
+    if ($Button) {
+        $Button.Visible = $problem
+    }
+
+    # [ÄNDERUNG 2 - NEU] Ergebnis für den Button "Alle empfohlenen Funktionen
+    # aktivieren" merken (siehe $problemGefunden weiter oben).
+    if ($Bereich) {
+        $problemGefunden[$Bereich] = $problem
     }
 
     # Detailmeldungen als Tooltip an die Kachel und an alles darin hängen
@@ -1016,11 +1310,20 @@ function Update-Sicherheitsanzeige {
     $hauptForm.Cursor      = [System.Windows.Forms.Cursors]::WaitCursor
     $erneutPruefen.Enabled = $false
 
+    # [ÄNDERUNG 2 - NEU] Auch den unteren Button sperren und die drei
+    # "Einstellungen öffnen"-Buttons ausblenden, solange geprüft wird.
+    # Sonst zeigen sie noch das Ergebnis der letzten Überprüfung.
+    $alleAktivieren.Enabled  = $false
+    $funktion1Button.Visible = $false
+    $funktion2Button.Visible = $false
+    $funktion3Button.Visible = $false
+
     $trustScore.Text      = "..."
     $statusText.Text      = "Dein Gerät wird überprüft ..."
-    $funktion1Status.Text = "Status: wird geprüft ..."
-    $funktion2Status.Text = "Status: wird geprüft ..."
-    $funktion3Status.Text = "Status: wird geprüft ..."
+    # [ÄNDERUNG 3 - GEÄNDERT] vorher: "Status: wird geprüft ..."
+    $funktion1Status.Text = "Wird geprüft ..."
+    $funktion2Status.Text = "Wird geprüft ..."
+    $funktion3Status.Text = "Wird geprüft ..."
     $hinweis.Text         = "ⓘ Überprüfung läuft ..."
 
     # Fenster sofort neu zeichnen, damit die Texte sichtbar sind, bevor die Prüfungen laufen
@@ -1028,9 +1331,11 @@ function Update-Sicherheitsanzeige {
 
     try {
         # Kachel 1-3: Prüffunktionen aus Teil 1
-        Show-Pruefergebnis -Funktion 'Test-WindowsDefender' -Kachel $funktion1 -StatusLabel $funktion1Status
-        Show-Pruefergebnis -Funktion 'Test-WindowsFirewall' -Kachel $funktion2 -StatusLabel $funktion2Status
-        Show-Pruefergebnis -Funktion 'Test-WindowsUpdate'   -Kachel $funktion3 -StatusLabel $funktion3Status
+        # [ÄNDERUNG 2 - GEÄNDERT] Neu kommen -Button und -Bereich dazu, damit
+        # bei einem Problem der passende Button eingeblendet wird.
+        Show-Pruefergebnis -Funktion 'Test-WindowsDefender' -Kachel $funktion1 -StatusLabel $funktion1Status -Button $funktion1Button -Bereich 'Defender'
+        Show-Pruefergebnis -Funktion 'Test-WindowsFirewall' -Kachel $funktion2 -StatusLabel $funktion2Status -Button $funktion2Button -Bereich 'Firewall'
+        Show-Pruefergebnis -Funktion 'Test-WindowsUpdate'   -Kachel $funktion3 -StatusLabel $funktion3Status -Button $funktion3Button -Bereich 'Update'
 
         # Trustscore aus Teil 3 berechnen und oben im Statusbereich anzeigen
         $ergebnis = Get-Trustscore
@@ -1040,13 +1345,33 @@ function Update-Sicherheitsanzeige {
         $statusText.Text      = $ergebnis.Status
 
         # Der Hinweis "Beispielansicht" stimmt jetzt nicht mehr: es sind echte Ergebnisse.
-        $hinweis.Text = "ⓘ Letzte Überprüfung: $(Get-Date -Format 'dd.MM.yyyy HH:mm:ss') – für Details den Mauszeiger auf eine Kachel halten."
+        # [ÄNDERUNG 3 - GEÄNDERT] kürzer gefasst, sonst wird die Zeile bei
+        # grosser Anzeigeskalierung abgeschnitten.
+        $hinweis.Text = "ⓘ Letzte Überprüfung: $(Get-Date -Format 'dd.MM.yyyy HH:mm') – Details: Mauszeiger auf eine Kachel halten."
     }
     finally {
         # Egal ob erfolgreich oder nicht: Button und Mauszeiger wieder freigeben
         $erneutPruefen.Enabled = $true
-        $hauptForm.Cursor      = [System.Windows.Forms.Cursors]::Default
+        # [ÄNDERUNG 2 - NEU] auch den unteren Button wieder freigeben
+        $alleAktivieren.Enabled = $true
+        $hauptForm.Cursor       = [System.Windows.Forms.Cursors]::Default
     }
+}
+
+# [ÄNDERUNG 3 - NEU] Schriftgrössen in den drei Kacheln an die Kachelbreite
+# anpassen. Das passiert einmal beim Start, bevor das Fenster erscheint.
+# Als Referenz dient jeweils der längste Text, der später auftauchen kann.
+
+foreach ($titel in @($funktion1Titel, $funktion2Titel, $funktion3Titel)) {
+    [void](Set-PassendeSchrift -Steuerelement $titel -Referenztext 'Windows-Firewall' -MaxGroesse 13 -MinGroesse 8)
+}
+
+foreach ($status in @($funktion1Status, $funktion2Status, $funktion3Status)) {
+    [void](Set-PassendeSchrift -Steuerelement $status -Referenztext 'Problem gefunden' -MaxGroesse 11 -MinGroesse 7)
+}
+
+foreach ($knopf in @($funktion1Button, $funktion2Button, $funktion3Button)) {
+    [void](Set-PassendeSchrift -Steuerelement $knopf -Referenztext 'Einstellungen' -MaxGroesse 10 -MinGroesse 7 -Rand 16)
 }
 
 # [ÄNDERUNG - NEU] Beim Öffnen des Hauptfensters automatisch überprüfen
@@ -1057,6 +1382,56 @@ $hauptForm.Add_Shown({
 # [ÄNDERUNG - NEU] Button "Erneut überprüfen" führt die Überprüfung noch einmal aus
 $erneutPruefen.Add_Click({
     Update-Sicherheitsanzeige
+})
+
+# [ÄNDERUNG 2 - NEU] Die drei Buttons in den Kacheln öffnen die Einstellungen
+# des jeweiligen Bereichs. Der Klick kann erst hier verknüpft werden, weil
+# Open-Einstellungen weiter oben in Teil 4 definiert wird.
+$funktion1Button.Add_Click({ [void](Open-Einstellungen -Bereich 'Defender') })
+$funktion2Button.Add_Click({ [void](Open-Einstellungen -Bereich 'Firewall') })
+$funktion3Button.Add_Click({ [void](Open-Einstellungen -Bereich 'Update')   })
+
+# [ÄNDERUNG 2 - NEU] Button "Alle empfohlenen Funktionen aktivieren".
+# SecureCheck schaltet die Funktionen NICHT selber ein: Virenschutz und
+# Firewall per Skript umzustellen braucht Administrator-Rechte und ist ein
+# Eingriff, den der Benutzer bewusst machen soll. Der Button öffnet darum
+# nach einer Rückfrage die Einstellungen aller Bereiche mit einem Problem.
+$alleAktivieren.Add_Click({
+
+    # Welche Bereiche haben bei der letzten Überprüfung ein Problem gemeldet?
+    $offen = @($bereichsReihenfolge | Where-Object { $problemGefunden[$_] })
+
+    # Nichts zu tun: kurze Rückmeldung und fertig
+    if ($offen.Count -eq 0) {
+        [void][System.Windows.Forms.MessageBox]::Show(
+            "Es wurde kein Problem gefunden - es muss nichts aktiviert werden.",
+            "SecureCheck",
+            [System.Windows.Forms.MessageBoxButtons]::OK,
+            [System.Windows.Forms.MessageBoxIcon]::Information)
+        return
+    }
+
+    # Liste der Seiten, die geöffnet werden (eine pro Zeile)
+    $liste = ($offen | ForEach-Object { " - " + $bereichsNamen[$_] }) -join "`r`n"
+
+    $antwort = [System.Windows.Forms.MessageBox]::Show(
+        "SecureCheck kann die Funktionen nicht selber einschalten. Es öffnet dafür die passenden Windows-Einstellungen:`r`n`r`n$liste`r`n`r`nDie Seiten erscheinen nacheinander. Fortfahren?",
+        "SecureCheck",
+        [System.Windows.Forms.MessageBoxButtons]::YesNo,
+        [System.Windows.Forms.MessageBoxIcon]::Question)
+
+    if ($antwort -ne [System.Windows.Forms.DialogResult]::Yes) {
+        return
+    }
+
+    foreach ($bereich in $offen) {
+        [void](Open-Einstellungen -Bereich $bereich)
+
+        # Kurz warten, damit Windows die Fenster nacheinander aufbauen kann
+        Start-Sleep -Milliseconds 600
+    }
+
+    $hinweis.Text = "ⓘ Einstellungen geöffnet - nach den Änderungen auf 'Erneut überprüfen' klicken."
 })
 
 # [ÄNDERUNG - NEU] Tooltip aufräumen, wenn das Hauptfenster geschlossen wird
