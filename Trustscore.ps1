@@ -65,8 +65,6 @@ else                        { $Status = 'Kritisch';           $Color = '#E53935'
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto"/>
-          <ColumnDefinition Width="Auto"/>
-          <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
@@ -81,18 +79,8 @@ else                        { $Status = 'Kritisch';           $Color = '#E53935'
           </StackPanel>
         </Grid>
 
-        <!-- Pfeil -->
-        <Path Grid.Column="1" Stroke="Black" StrokeThickness="1.5" Fill="Black" VerticalAlignment="Center" Margin="8,0"
-              Data="M0,5 L18,5 M18,0 L26,5 L18,10 Z"/>
-
-        <!-- Ladebalken -->
-        <StackPanel Grid.Column="2" Width="160" VerticalAlignment="Center">
-          <ProgressBar x:Name="Bar" Height="16" Minimum="0" Maximum="100"/>
-          <TextBlock x:Name="TxtBar" HorizontalAlignment="Center" Margin="0,4,0,0" Foreground="#6B7280"/>
-        </StackPanel>
-
         <!-- Sicherheitsstatus -->
-        <StackPanel Grid.Column="3" Margin="50,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+        <StackPanel Grid.Column="1" Margin="50,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
           <Border BorderBrush="#707070" BorderThickness="1" Padding="30,6">
             <TextBlock Text="Dein Sicherheitsstatus" FontSize="24"/>
           </Border>
@@ -109,17 +97,12 @@ else                        { $Status = 'Kritisch';           $Color = '#E53935'
 $Window    = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $Xaml))
 $ScoreArc  = $Window.FindName('ScoreArc')
 $TxtScore  = $Window.FindName('TxtScore')
-$Bar       = $Window.FindName('Bar')
-$TxtBar    = $Window.FindName('TxtBar')
 $TxtStatus = $Window.FindName('TxtStatus')
 
 $Brush = (New-Object Windows.Media.BrushConverter).ConvertFromString($Color)
 
 # Werte setzen
 $TxtScore.Text        = $Trustscore
-$Bar.Value            = $Trustscore
-$Bar.Foreground       = $Brush
-$TxtBar.Text          = "$Trustscore %"
 $TxtStatus.Text       = $Status
 $TxtStatus.Foreground = $Brush
 $ScoreArc.Stroke      = $Brush
