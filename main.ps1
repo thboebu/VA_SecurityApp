@@ -42,6 +42,42 @@
 # Schriftgrösse, bei der er noch in das Kästchen passt. Dadurch sieht die
 # App auf jedem Laptop richtig aus - auch auf denen von Thomas und Tenzin,
 # wenn dort eine andere Skalierung eingestellt ist.
+# --------------------------------------------------------------------
+# [ÄNDERUNG 4] Vierte Ausbaustufe: Trustscore.ps1 vollständig übernommen
+# Markierung: [ÄNDERUNG 4] (Strg+F).
+#
+# Ausgangslage: Die Berechnung aus Trustscore.ps1 war schon in Teil 3
+# (Funktion Get-Trustscore). Was in der Oberfläche noch fehlte, war die
+# ANZEIGE aus Trustscore.ps1: der Score-Ring, also der farbige Kreisbogen
+# um die Zahl, der zeigt, wie viel von 100 Punkten erreicht ist.
+#
+# Warum nicht einfach Trustscore.ps1 mitstarten?
+# Trustscore.ps1 zeichnet den Ring mit WPF und öffnet dafür ein EIGENES
+# Fenster. SecureCheck ist aber mit Windows Forms gebaut. Zwei Fenster
+# nacheinander wären für den Benutzer verwirrend, darum ist der Ring jetzt
+# direkt im Statusbereich des Hauptfensters nachgebaut - mit denselben
+# Werten wie im Original:
+#
+#   Trustscore.ps1 (WPF)              SecureCheck (Windows Forms, Teil 2)
+#   ------------------------------    ----------------------------------
+#   Ellipse, Stroke #E5E7EB           grauer Ring (DrawEllipse)
+#   Path "ScoreArc", oben/rechtsum    farbiger Bogen (DrawArc, -90 Grad)
+#   StrokeThickness 10                Stiftbreite 9 (Kreis ist kleiner)
+#   TextBlock "Score"                 Label $scoreTitel
+#   TextBlock "TxtScore"              Label $trustScore (war schon da)
+#   TextBlock "von 100"               Label $scoreBeschriftung (war schon da)
+#   TextBlock "TxtStatus" + Farbe     Label $statusText + Farbe
+#
+# Damit es mit der Oberfläche übereinstimmt, wurde ausserdem angepasst:
+#   - Die Statusfarben: Trustscore.ps1 verwendet ein helles Grün (#7AC943)
+#     und ein Gelborange (#F5A623). Diese Farben passen nicht zum übrigen
+#     SecureCheck (dunkelgrün #17734B, orange #C85014). Get-Trustscore gibt
+#     jetzt die Farben der App zurück, die alten Werte stehen als Kommentar
+#     daneben und können jederzeit zurückgesetzt werden.
+#   - Der Statusbereich färbt sich wie die Kacheln (grün / orange / rot),
+#     je nach Ergebnis.
+#   - Das auskommentierte WPF-Fenster weiter unten ist auf den Stand des
+#     neuen Trustscore.ps1 gebracht (ohne Pfeil und Ladebalken).
 # ====================================================================
 
 # [ÄNDERUNG - VERSCHOBEN] Diese STA-Prüfung stand bisher am Anfang von
@@ -179,9 +215,9 @@ function Test-WindowsFirewall {
 
     return [int]$problem
 }
-    
 
-    
+
+
 function Test-WindowsDefender {
 
     param(
@@ -556,30 +592,128 @@ $statusPanel.BorderStyle = "FixedSingle"
 
 $hauptForm.Controls.Add($statusPanel)
 
+# [ÄNDERUNG 4 - NEU] Score-Ring aus Trustscore.ps1.
+#
+# Diese zwei Variablen sind der Zustand des Rings. Das Zeichnen passiert
+# später im Paint-Ereignis (siehe unten), und das läuft NICHT einmalig,
+# sondern immer dann, wenn Windows die Fläche neu zeichnen muss (Fenster
+# verschieben, in den Vordergrund holen, Invalidate aufrufen). Darum
+# dürfen die Werte nicht im Paint stehen: sie werden hier abgelegt und
+# in Teil 4 (Update-Sicherheitsanzeige) auf das Prüfergebnis gesetzt.
+#
+# "$script:" heisst: die Variable gehört der ganzen Datei und nicht nur
+# der Funktion, die sie setzt. Ohne das würde Update-Sicherheitsanzeige
+# eine eigene, lokale Kopie anlegen und der Ring bliebe auf 0 stehen.
+$script:kreisScore = 0
+$script:kreisFarbe = [System.Drawing.Color]::FromArgb(23, 115, 75)
+
+# Zeichenfläche für den Ring. Keine BackColor gesetzt: dadurch übernimmt
+# das Panel automatisch die Farbe von $statusPanel - auch dann, wenn diese
+# später je nach Ergebnis auf orange oder rot wechselt.
+$scoreKreis = New-Object System.Windows.Forms.Panel
+$scoreKreis.Location = New-Object System.Drawing.Point(26, 4)
+$scoreKreis.Size = New-Object System.Drawing.Size(116, 116)
+
+$statusPanel.Controls.Add($scoreKreis)
+
+# [ÄNDERUNG 4 - NEU] Der Ring selbst. In Trustscore.ps1 übernimmt WPF das
+# Zeichnen (Ellipse + Path); Windows Forms hat dafür kein fertiges
+# Steuerelement, darum wird hier mit GDI+ gezeichnet:
+#   DrawEllipse = voller Kreis (grauer Hintergrund)
+#   DrawArc     = Teilkreis    (farbiger Score)
+$scoreKreis.Add_Paint({
+
+    param($absender, $e)
+
+    # Kanten glätten, sonst wird der Kreis stufig
+    $e.Graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+
+    # Quadrat, in das der Kreis gezeichnet wird. 6 Pixel Abstand zum Rand,
+    # damit die 9 Pixel dicke Linie (4.5 pro Seite) nicht abgeschnitten wird.
+    $kreisFeld = New-Object System.Drawing.Rectangle(6, 6, 104, 104)
+
+    # 1) Grauer Ring als Hintergrund = die 100 möglichen Punkte
+    #    (in Trustscore.ps1: <Ellipse Stroke="#E5E7EB" StrokeThickness="10"/>)
+    $stiftGrau = New-Object System.Drawing.Pen(
+        [System.Drawing.Color]::FromArgb(229, 231, 235), [single]9)
+    $e.Graphics.DrawEllipse($stiftGrau, $kreisFeld)
+    $stiftGrau.Dispose()
+
+    # 2) Farbiger Bogen = die erreichten Punkte
+    #    (in Trustscore.ps1: <Path x:Name="ScoreArc" .../>)
+    if ($script:kreisScore -gt 0) {
+
+        # 100 Punkte = 360 Grad, also z.B. 75 Punkte = 270 Grad
+        $winkel = 360 * ([Math]::Min(100, $script:kreisScore) / 100)
+
+        $stiftScore = New-Object System.Drawing.Pen($script:kreisFarbe, [single]9)
+
+        # Runde Enden wie im Original (StrokeStartLineCap / StrokeEndLineCap)
+        $stiftScore.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+        $stiftScore.EndCap   = [System.Drawing.Drawing2D.LineCap]::Round
+
+        # -90 Grad = oben beginnen, positiver Winkel = im Uhrzeigersinn
+        $e.Graphics.DrawArc($stiftScore, $kreisFeld, -90, $winkel)
+
+        $stiftScore.Dispose()
+    }
+})
+
+# [ÄNDERUNG 4 - NEU] Beschriftung "Score" über der Zahl, wie in
+# Trustscore.ps1 (<TextBlock Text="Score"/>).
+# BackColor Transparent: so bleibt der farbige Bogen dahinter sichtbar.
+$scoreTitel = New-Object System.Windows.Forms.Label
+$scoreTitel.Text = "Score"
+$scoreTitel.Location = New-Object System.Drawing.Point(24, 24)
+$scoreTitel.Size = New-Object System.Drawing.Size(68, 15)
+$scoreTitel.Font = New-Object System.Drawing.Font(
+    "Segoe UI", 8, [System.Drawing.FontStyle]::Regular
+)
+$scoreTitel.BackColor = [System.Drawing.Color]::Transparent
+$scoreTitel.ForeColor = [System.Drawing.Color]::FromArgb(67, 89, 76)
+$scoreTitel.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
+
+$scoreKreis.Controls.Add($scoreTitel)
+
 # Trust Score Platzhalter
 $trustScore = New-Object System.Windows.Forms.Label
 $trustScore.Text = "--"
-$trustScore.Location = New-Object System.Drawing.Point(30, 5)
-$trustScore.Size = New-Object System.Drawing.Size(180, 70)
+# [ÄNDERUNG 4 - GEÄNDERT] vorher: Location(30, 5) / Size(180, 70) direkt auf
+# $statusPanel und Schrift 36. Die Zahl steht jetzt MITTEN IM Score-Ring,
+# darum sind Position und Grösse auf den Kreis abgestimmt (Mittelpunkt des
+# Kreises ist 58 / 58). Die Schriftgrösse 21 entspricht umgerechnet der
+# FontSize 34 aus Trustscore.ps1: der Kreis dort ist 150 Pixel gross,
+# hier 116 - die Zahl wird also im gleichen Verhältnis kleiner.
+# Set-PassendeSchrift (Teil 4) verkleinert sie zusätzlich, falls Windows
+# mit 125 % oder 150 % Skalierung arbeitet.
+$trustScore.Location = New-Object System.Drawing.Point(24, 39)
+$trustScore.Size = New-Object System.Drawing.Size(68, 38)
 $trustScore.Font = New-Object System.Drawing.Font(
-    "Segoe UI", 36, [System.Drawing.FontStyle]::Bold
+    "Segoe UI", 21, [System.Drawing.FontStyle]::Bold
 )
+$trustScore.BackColor = [System.Drawing.Color]::Transparent
 $trustScore.ForeColor = [System.Drawing.Color]::FromArgb(23, 115, 75)
 $trustScore.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
 
-$statusPanel.Controls.Add($trustScore)
+# [ÄNDERUNG 4 - GEÄNDERT] vorher: $statusPanel.Controls.Add($trustScore)
+$scoreKreis.Controls.Add($trustScore)
 
 # Score Beschriftung
 $scoreBeschriftung = New-Object System.Windows.Forms.Label
 $scoreBeschriftung.Text = "von 100"
-$scoreBeschriftung.Location = New-Object System.Drawing.Point(30, 80)
-$scoreBeschriftung.Size = New-Object System.Drawing.Size(180, 25)
+# [ÄNDERUNG 4 - GEÄNDERT] vorher: Location(30, 80) / Size(180, 25) auf
+# $statusPanel und Schrift 12. Steht jetzt unter der Zahl im Kreis.
+$scoreBeschriftung.Location = New-Object System.Drawing.Point(24, 77)
+$scoreBeschriftung.Size = New-Object System.Drawing.Size(68, 15)
 $scoreBeschriftung.Font = New-Object System.Drawing.Font(
-    "Segoe UI", 12
+    "Segoe UI", 8
 )
+$scoreBeschriftung.BackColor = [System.Drawing.Color]::Transparent
+$scoreBeschriftung.ForeColor = [System.Drawing.Color]::FromArgb(67, 89, 76)
 $scoreBeschriftung.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
 
-$statusPanel.Controls.Add($scoreBeschriftung)
+# [ÄNDERUNG 4 - GEÄNDERT] vorher: $statusPanel.Controls.Add($scoreBeschriftung)
+$scoreKreis.Controls.Add($scoreBeschriftung)
 
 # Status Titel
 $statusTitel = New-Object System.Windows.Forms.Label
@@ -939,16 +1073,32 @@ function Get-Trustscore {
     # Kaufmännisch runden (62.5 -> 63), nicht .NET-Standard (62.5 -> 62)
     $Trustscore = [int][Math]::Round($Score / $MaxScore * 100, [MidpointRounding]::AwayFromZero)
 
-    if ($Trustscore -ge 90)     { $Status = 'Gut';                $Color = '#7AC943' }
-    elseif ($Trustscore -ge 70) { $Status = 'Noch nicht optimal'; $Color = '#F5A623' }
-    else                        { $Status = 'Kritisch';           $Color = '#E53935' }
+    # [ÄNDERUNG 4 - GEÄNDERT] Die Farben sind jetzt die Farben der
+    # SecureCheck-Oberfläche, damit Score-Ring, Statustext und Kacheln
+    # zusammenpassen. Die Grenzwerte (90 / 70) und die Statustexte sind
+    # unverändert aus Trustscore.ps1.
+    #
+    #   vorher (Trustscore.ps1)      jetzt (Farben aus Teil 2)
+    #   ---------------------------  --------------------------------------
+    #   Gut                #7AC943   #17734B  (23, 115, 75)   = Kachel grün
+    #   Noch nicht optimal #F5A623   #C85014  (200, 80, 20)   = Kachel orange
+    #   Kritisch           #E53935   #C62828  (198, 40, 40)   = dunkleres Rot
+    #
+    # [ÄNDERUNG 4 - NEU] "Hintergrund" kommt dazu: die helle Füllfarbe für
+    # den Statusbereich, passend zur Schriftfarbe - genau wie bei den
+    # Kacheln (hellgrün / hellorange / hellrot).
+    if ($Trustscore -ge 90)     { $Status = 'Gut';                $Color = '#17734B'; $Hintergrund = '#E8F5ED' }
+    elseif ($Trustscore -ge 70) { $Status = 'Noch nicht optimal'; $Color = '#C85014'; $Hintergrund = '#FFF3E5' }
+    else                        { $Status = 'Kritisch';           $Color = '#C62828'; $Hintergrund = '#FDECEA' }
 
     # [ÄNDERUNG - NEU] Ergebnis an das Hauptfenster zurückgeben:
     # Score (0-100), Status-Text und Farbe.
+    # [ÄNDERUNG 4 - GEÄNDERT] zusätzlich die Hintergrundfarbe.
     [PSCustomObject]@{
-        Trustscore = $Trustscore
-        Status     = $Status
-        Color      = $Color
+        Trustscore  = $Trustscore
+        Status      = $Status
+        Color       = $Color
+        Hintergrund = $Hintergrund
     }
 }
 
@@ -957,6 +1107,11 @@ function Get-Trustscore {
 # auskommentiert (zwischen <# und #>). Der Score erscheint jetzt im
 # Hauptfenster; sonst würde sich nach dem Schliessen noch ein zweites
 # Fenster öffnen. Der Code ist unverändert und kann wieder aktiviert werden.
+#
+# [ÄNDERUNG 4 - GEÄNDERT] Dieser Block ist auf den Stand des aktuellen
+# Trustscore.ps1 gebracht: der Pfeil und der Ladebalken daneben sind
+# weggefallen, es bleiben Score-Kreis und Sicherheitsstatus. Genau diese
+# Anzeige ist in Teil 2 mit Windows Forms nachgebaut.
 <#
 # Anzeige wie auf dem Bild
 [xml]$Xaml = @'
@@ -964,13 +1119,11 @@ function Get-Trustscore {
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStartupLocation="CenterScreen" Background="White" FontFamily="Segoe UI">
   <DockPanel>
-  
+
     <!-- Hauptbereich -->
     <Border Margin="20" BorderBrush="#707070" BorderThickness="1" Padding="24">
       <Grid>
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto"/>
-          <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="Auto"/>
           <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
@@ -986,18 +1139,8 @@ function Get-Trustscore {
           </StackPanel>
         </Grid>
 
-        <!-- Pfeil -->
-        <Path Grid.Column="1" Stroke="Black" StrokeThickness="1.5" Fill="Black" VerticalAlignment="Center" Margin="8,0"
-              Data="M0,5 L18,5 M18,0 L26,5 L18,10 Z"/>
-
-        <!-- Ladebalken -->
-        <StackPanel Grid.Column="2" Width="160" VerticalAlignment="Center">
-          <ProgressBar x:Name="Bar" Height="16" Minimum="0" Maximum="100"/>
-          <TextBlock x:Name="TxtBar" HorizontalAlignment="Center" Margin="0,4,0,0" Foreground="#6B7280"/>
-        </StackPanel>
-
         <!-- Sicherheitsstatus -->
-        <StackPanel Grid.Column="3" Margin="50,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+        <StackPanel Grid.Column="1" Margin="50,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
           <Border BorderBrush="#707070" BorderThickness="1" Padding="30,6">
             <TextBlock Text="Dein Sicherheitsstatus" FontSize="24"/>
           </Border>
@@ -1014,17 +1157,12 @@ function Get-Trustscore {
 $Window    = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $Xaml))
 $ScoreArc  = $Window.FindName('ScoreArc')
 $TxtScore  = $Window.FindName('TxtScore')
-$Bar       = $Window.FindName('Bar')
-$TxtBar    = $Window.FindName('TxtBar')
 $TxtStatus = $Window.FindName('TxtStatus')
 
 $Brush = (New-Object Windows.Media.BrushConverter).ConvertFromString($Color)
 
 # Werte setzen
 $TxtScore.Text        = $Trustscore
-$Bar.Value            = $Trustscore
-$Bar.Foreground       = $Brush
-$TxtBar.Text          = "$Trustscore %"
 $TxtStatus.Text       = $Status
 $TxtStatus.Foreground = $Brush
 $ScoreArc.Stroke      = $Brush
@@ -1060,6 +1198,11 @@ $farbeOkHintergrund      = [System.Drawing.Color]::FromArgb(232, 245, 237)
 $farbeOkText             = [System.Drawing.Color]::FromArgb(23, 115, 75)
 $farbeProblemHintergrund = [System.Drawing.Color]::FromArgb(255, 243, 229)
 $farbeProblemText        = [System.Drawing.Color]::FromArgb(200, 80, 20)
+
+# [ÄNDERUNG 4 - NEU] Farben für den Statusbereich, solange die Prüfung läuft
+# (neutral, wie beim Start des Fensters).
+$farbeNeutralHintergrund = [System.Drawing.Color]::FromArgb(232, 245, 237)
+$farbeNeutralText        = [System.Drawing.Color]::FromArgb(50, 65, 56)
 
 # [ÄNDERUNG 3 - NEU] Sucht die grösste Schriftgrösse, bei der der Text noch
 # in ein Steuerelement (Label oder Button) passt.
@@ -1326,6 +1469,14 @@ function Update-Sicherheitsanzeige {
     $funktion3Status.Text = "Wird geprüft ..."
     $hinweis.Text         = "ⓘ Überprüfung läuft ..."
 
+    # [ÄNDERUNG 4 - NEU] Score-Ring und Farben zurücksetzen, solange geprüft
+    # wird. Sonst würde der Ring noch das Ergebnis der letzten Überprüfung
+    # anzeigen, während daneben "wird überprüft" steht.
+    $script:kreisScore     = 0
+    $trustScore.ForeColor  = $farbeNeutralText
+    $statusText.ForeColor  = $farbeNeutralText
+    $statusPanel.BackColor = $farbeNeutralHintergrund
+
     # Fenster sofort neu zeichnen, damit die Texte sichtbar sind, bevor die Prüfungen laufen
     $hauptForm.Refresh()
 
@@ -1340,9 +1491,33 @@ function Update-Sicherheitsanzeige {
         # Trustscore aus Teil 3 berechnen und oben im Statusbereich anzeigen
         $ergebnis = Get-Trustscore
 
+        # [ÄNDERUNG 4 - NEU] Die Farbe wird jetzt an mehreren Stellen gebraucht
+        # (Zahl, Ring, Statustext), darum einmal umrechnen und merken.
+        # ColorTranslator macht aus '#17734B' eine Farbe für Windows Forms.
+        $scoreFarbe = [System.Drawing.ColorTranslator]::FromHtml($ergebnis.Color)
+
         $trustScore.Text      = "$($ergebnis.Trustscore)"
-        $trustScore.ForeColor = [System.Drawing.ColorTranslator]::FromHtml($ergebnis.Color)
+        # [ÄNDERUNG 4 - GEÄNDERT] vorher stand die Umrechnung direkt hier:
+        # $trustScore.ForeColor = [System.Drawing.ColorTranslator]::FromHtml($ergebnis.Color)
+        $trustScore.ForeColor = $scoreFarbe
         $statusText.Text      = $ergebnis.Status
+
+        # [ÄNDERUNG 4 - NEU] Statustext einfärben - in Trustscore.ps1 macht
+        # das die Zeile "$TxtStatus.Foreground = $Brush".
+        $statusText.ForeColor = $scoreFarbe
+
+        # [ÄNDERUNG 4 - NEU] Statusbereich einfärben wie die Kacheln
+        # (hellgrün / hellorange / hellrot, passend zum Ergebnis).
+        $statusPanel.BackColor = [System.Drawing.ColorTranslator]::FromHtml($ergebnis.Hintergrund)
+
+        # [ÄNDERUNG 4 - NEU] Score-Ring aus Trustscore.ps1 füllen - in
+        # Trustscore.ps1 sind das "$ScoreArc.Stroke = $Brush" und die
+        # Berechnung des Kreisbogens. Invalidate() sagt Windows: diese Fläche
+        # ist nicht mehr aktuell, bitte das Paint-Ereignis nochmals ausführen
+        # (das Zeichnen selbst steht in Teil 2).
+        $script:kreisScore = $ergebnis.Trustscore
+        $script:kreisFarbe = $scoreFarbe
+        $scoreKreis.Invalidate()
 
         # Der Hinweis "Beispielansicht" stimmt jetzt nicht mehr: es sind echte Ergebnisse.
         # [ÄNDERUNG 3 - GEÄNDERT] kürzer gefasst, sonst wird die Zeile bei
@@ -1373,6 +1548,14 @@ foreach ($status in @($funktion1Status, $funktion2Status, $funktion3Status)) {
 foreach ($knopf in @($funktion1Button, $funktion2Button, $funktion3Button)) {
     [void](Set-PassendeSchrift -Steuerelement $knopf -Referenztext 'Einstellungen' -MaxGroesse 10 -MinGroesse 7 -Rand 16)
 }
+
+# [ÄNDERUNG 4 - NEU] Dasselbe für die drei Texte im Score-Ring. Der Platz im
+# Kreis ist klein, darum ist das hier besonders wichtig: bei 150 %
+# Anzeigeskalierung würde "von 100" sonst über den Ring hinausragen.
+# Referenztext ist jeweils der längste Fall ("100" bei drei Stellen).
+[void](Set-PassendeSchrift -Steuerelement $scoreTitel        -Referenztext 'Score'   -MaxGroesse 8  -MinGroesse 6  -Rand 2)
+[void](Set-PassendeSchrift -Steuerelement $trustScore        -Referenztext '100'     -MaxGroesse 21 -MinGroesse 10 -Rand 4)
+[void](Set-PassendeSchrift -Steuerelement $scoreBeschriftung -Referenztext 'von 100' -MaxGroesse 8  -MinGroesse 6  -Rand 2)
 
 # [ÄNDERUNG - NEU] Beim Öffnen des Hauptfensters automatisch überprüfen
 $hauptForm.Add_Shown({
