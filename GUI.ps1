@@ -2,6 +2,15 @@
 # SecureCheck - Grafische Benutzeroberfläche
 # Schritt 1: Grundfenster
 # ============================================
+#
+# ÄNDERUNGEN IN DIESER VERSION (nur Optik, keine Funktion):
+#   1. Jede Sicherheitsfunktion (1-3) hat jetzt rechts einen
+#      "Einstellungen"-Button - so wie auf dem Beispielbild.
+#   2. Die Titel- und Status-Beschriftungen in den Kacheln wurden
+#      schmaler gemacht, damit sie nicht unter dem Button liegen.
+#      (Breite 330 -> 195 Pixel)
+#   Alle neuen Stellen sind mit "NEU:" oder "GEÄNDERT:" markiert.
+# ============================================
 
 # Windows Forms und Zeichenfunktionen laden
 Add-Type -AssemblyName System.Windows.Forms
@@ -375,7 +384,9 @@ $funktion1.Controls.Add($icon1)
 $funktion1Titel = New-Object System.Windows.Forms.Label
 $funktion1Titel.Text = "Funktion 1"
 $funktion1Titel.Location = New-Object System.Drawing.Point(90, 15)
-$funktion1Titel.Size = New-Object System.Drawing.Size(330, 30)
+# GEÄNDERT: Breite von 330 auf 195 verkleinert,
+# damit rechts Platz für den neuen Einstellungen-Button ist
+$funktion1Titel.Size = New-Object System.Drawing.Size(195, 30)
 $funktion1Titel.Font = New-Object System.Drawing.Font(
     "Segoe UI", 13, [System.Drawing.FontStyle]::Bold
 )
@@ -386,10 +397,30 @@ $funktion1.Controls.Add($funktion1Titel)
 $funktion1Status = New-Object System.Windows.Forms.Label
 $funktion1Status.Text = "Status: Platzhalter"
 $funktion1Status.Location = New-Object System.Drawing.Point(90, 50)
-$funktion1Status.Size = New-Object System.Drawing.Size(330, 30)
+# GEÄNDERT: Breite von 330 auf 195 verkleinert (siehe oben)
+$funktion1Status.Size = New-Object System.Drawing.Size(195, 30)
 $funktion1Status.ForeColor = [System.Drawing.Color]::FromArgb(23, 115, 75)
 
 $funktion1.Controls.Add($funktion1Status)
+
+# NEU: Einstellungen-Button für Funktion 1
+# Nur die Optik - der Button macht beim Klicken noch nichts.
+$funktion1Button = New-Object System.Windows.Forms.Button
+$funktion1Button.Text = "Einstellungen"
+# Position im Panel: rechts, vertikal mittig (Panel ist 450x100 gross)
+$funktion1Button.Location = New-Object System.Drawing.Point(300, 29)
+$funktion1Button.Size = New-Object System.Drawing.Size(130, 42)
+$funktion1Button.Font = New-Object System.Drawing.Font(
+    "Segoe UI", 11, [System.Drawing.FontStyle]::Regular
+)
+$funktion1Button.BackColor = [System.Drawing.Color]::White
+# Schrift- und Rahmenfarbe passend zum Status (grün = alles in Ordnung)
+$funktion1Button.ForeColor = [System.Drawing.Color]::FromArgb(23, 115, 75)
+$funktion1Button.FlatStyle = "Flat"
+$funktion1Button.FlatAppearance.BorderSize = 1
+$funktion1Button.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(23, 115, 75)
+
+$funktion1.Controls.Add($funktion1Button)
 
 # --------------------------------------------
 # Sicherheitsfunktion 2 - Platzhalter
@@ -417,7 +448,8 @@ $funktion2.Controls.Add($icon2)
 $funktion2Titel = New-Object System.Windows.Forms.Label
 $funktion2Titel.Text = "Funktion 2"
 $funktion2Titel.Location = New-Object System.Drawing.Point(90, 15)
-$funktion2Titel.Size = New-Object System.Drawing.Size(330, 30)
+# GEÄNDERT: Breite von 330 auf 195 verkleinert (Platz für den Button)
+$funktion2Titel.Size = New-Object System.Drawing.Size(195, 30)
 $funktion2Titel.Font = New-Object System.Drawing.Font(
     "Segoe UI", 13, [System.Drawing.FontStyle]::Bold
 )
@@ -428,10 +460,27 @@ $funktion2.Controls.Add($funktion2Titel)
 $funktion2Status = New-Object System.Windows.Forms.Label
 $funktion2Status.Text = "Status: Platzhalter"
 $funktion2Status.Location = New-Object System.Drawing.Point(90, 50)
-$funktion2Status.Size = New-Object System.Drawing.Size(330, 30)
+# GEÄNDERT: Breite von 330 auf 195 verkleinert (siehe oben)
+$funktion2Status.Size = New-Object System.Drawing.Size(195, 30)
 $funktion2Status.ForeColor = [System.Drawing.Color]::FromArgb(23, 115, 75)
 
 $funktion2.Controls.Add($funktion2Status)
+
+# NEU: Einstellungen-Button für Funktion 2 (nur Optik, keine Funktion)
+$funktion2Button = New-Object System.Windows.Forms.Button
+$funktion2Button.Text = "Einstellungen"
+$funktion2Button.Location = New-Object System.Drawing.Point(300, 29)
+$funktion2Button.Size = New-Object System.Drawing.Size(130, 42)
+$funktion2Button.Font = New-Object System.Drawing.Font(
+    "Segoe UI", 11, [System.Drawing.FontStyle]::Regular
+)
+$funktion2Button.BackColor = [System.Drawing.Color]::White
+$funktion2Button.ForeColor = [System.Drawing.Color]::FromArgb(23, 115, 75)
+$funktion2Button.FlatStyle = "Flat"
+$funktion2Button.FlatAppearance.BorderSize = 1
+$funktion2Button.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(23, 115, 75)
+
+$funktion2.Controls.Add($funktion2Button)
 
 # --------------------------------------------
 # Sicherheitsfunktion 3 - Platzhalter
@@ -459,7 +508,8 @@ $funktion3.Controls.Add($icon3)
 $funktion3Titel = New-Object System.Windows.Forms.Label
 $funktion3Titel.Text = "Funktion 3"
 $funktion3Titel.Location = New-Object System.Drawing.Point(90, 15)
-$funktion3Titel.Size = New-Object System.Drawing.Size(330, 30)
+# GEÄNDERT: Breite von 330 auf 195 verkleinert (Platz für den Button)
+$funktion3Titel.Size = New-Object System.Drawing.Size(195, 30)
 $funktion3Titel.Font = New-Object System.Drawing.Font(
     "Segoe UI", 13, [System.Drawing.FontStyle]::Bold
 )
@@ -470,10 +520,29 @@ $funktion3.Controls.Add($funktion3Titel)
 $funktion3Status = New-Object System.Windows.Forms.Label
 $funktion3Status.Text = "Status: Platzhalter"
 $funktion3Status.Location = New-Object System.Drawing.Point(90, 50)
-$funktion3Status.Size = New-Object System.Drawing.Size(330, 30)
+# GEÄNDERT: Breite von 330 auf 195 verkleinert (siehe oben)
+$funktion3Status.Size = New-Object System.Drawing.Size(195, 30)
 $funktion3Status.ForeColor = [System.Drawing.Color]::FromArgb(200, 80, 20)
 
 $funktion3.Controls.Add($funktion3Status)
+
+# NEU: Einstellungen-Button für Funktion 3 (nur Optik, keine Funktion)
+# Hier in Orange, weil diese Kachel den Zustand "Problem gefunden" zeigt
+# - genau so wie auf dem Beispielbild.
+$funktion3Button = New-Object System.Windows.Forms.Button
+$funktion3Button.Text = "Einstellungen"
+$funktion3Button.Location = New-Object System.Drawing.Point(300, 29)
+$funktion3Button.Size = New-Object System.Drawing.Size(130, 42)
+$funktion3Button.Font = New-Object System.Drawing.Font(
+    "Segoe UI", 11, [System.Drawing.FontStyle]::Regular
+)
+$funktion3Button.BackColor = [System.Drawing.Color]::White
+$funktion3Button.ForeColor = [System.Drawing.Color]::FromArgb(200, 80, 20)
+$funktion3Button.FlatStyle = "Flat"
+$funktion3Button.FlatAppearance.BorderSize = 1
+$funktion3Button.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(200, 80, 20)
+
+$funktion3.Controls.Add($funktion3Button)
 
 # --------------------------------------------
 # Alle empfohlenen Funktionen aktivieren
