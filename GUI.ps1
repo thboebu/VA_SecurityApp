@@ -4,11 +4,15 @@
 # ============================================
 #
 # ÄNDERUNGEN IN DIESER VERSION (nur Optik, keine Funktion):
-#   1. Jede Sicherheitsfunktion (1-3) hat jetzt rechts einen
-#      "Einstellungen"-Button - so wie auf dem Beispielbild.
-#   2. Die Titel- und Status-Beschriftungen in den Kacheln wurden
-#      schmaler gemacht, damit sie nicht unter dem Button liegen.
-#      (Breite 330 -> 195 Pixel)
+#   1. Der Trustscore wird jetzt als runder Fortschritts-Kreis
+#      angezeigt - so wie auf dem Beispielbild.
+#      (vorher: nur die Zahl "--" als Text)
+#   2. Rechts daneben steht "Dein Sicherheitsstatus" und
+#      darunter das passende Statuswort (z. B. "Gut").
+#   3. Der angezeigte Wert ist ein PLATZHALTER. Er wird ganz
+#      oben im Abschnitt "Trustscore-Anzeige" festgelegt und
+#      kann zum Ausprobieren frei geändert werden (0 - 100).
+#      Es findet noch KEINE echte Sicherheitsprüfung statt.
 #   Alle neuen Stellen sind mit "NEU:" oder "GEÄNDERT:" markiert.
 # ============================================
 
@@ -242,6 +246,35 @@ $hauptForm.Font = New-Object System.Drawing.Font(
 )
 
 # --------------------------------------------
+# NEU: Trustscore-Anzeige - Werte festlegen
+# --------------------------------------------
+#
+# WICHTIG: Das ist nur ein Platzhalter-Wert für die Optik.
+# Es wird noch nichts wirklich geprüft. Zum Ausprobieren
+# einfach eine andere Zahl zwischen 0 und 100 eintragen -
+# Kreis, Farbe und Statuswort passen sich automatisch an.
+
+$trustscoreAnzeige = 100
+
+# Farbe und Statuswort passend zum Wert bestimmen
+# (gleiche Abstufung wie geplant: ab 90 gut, ab 70 mittel, sonst kritisch)
+if ($trustscoreAnzeige -ge 90) {
+    $scoreFarbe = [System.Drawing.Color]::FromArgb(23, 115, 75)      # Grün
+    $statusWort = "Gut"
+}
+elseif ($trustscoreAnzeige -ge 70) {
+    $scoreFarbe = [System.Drawing.Color]::FromArgb(200, 80, 20)      # Orange
+    $statusWort = "Noch nicht optimal"
+}
+else {
+    $scoreFarbe = [System.Drawing.Color]::FromArgb(200, 45, 45)      # Rot
+    $statusWort = "Kritisch"
+}
+
+# Farbe für den hellen Teil des Rings (der "fehlende" Rest)
+$ringFarbe = [System.Drawing.Color]::FromArgb(213, 231, 220)
+
+# --------------------------------------------
 # Logo
 # --------------------------------------------
 
@@ -309,36 +342,122 @@ $statusPanel.BorderStyle = "FixedSingle"
 
 $hauptForm.Controls.Add($statusPanel)
 
-# Trust Score Platzhalter
-$trustScore = New-Object System.Windows.Forms.Label
-$trustScore.Text = "--"
-$trustScore.Location = New-Object System.Drawing.Point(30, 5)
-$trustScore.Size = New-Object System.Drawing.Size(180, 70)
-$trustScore.Font = New-Object System.Drawing.Font(
-    "Segoe UI", 36, [System.Drawing.FontStyle]::Bold
-)
-$trustScore.ForeColor = [System.Drawing.Color]::FromArgb(23, 115, 75)
-$trustScore.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
+# --------------------------------------------
+# NEU: Score-Kreis (ersetzt die alten Labels "--" / "von 100")
+# --------------------------------------------
+#
+# Ein Panel ist von sich aus leer. Wir zeichnen den Kreis
+# selbst hinein - dafür gibt es das Ereignis "Paint".
+# Windows ruft diesen Code immer dann auf, wenn das Panel
+# neu gezeichnet werden muss.
 
-$statusPanel.Controls.Add($trustScore)
+$scoreKreis = New-Object System.Windows.Forms.Panel
+$scoreKreis.Location = New-Object System.Drawing.Point(25, 7)
+$scoreKreis.Size = New-Object System.Drawing.Size(110, 110)
 
-# Score Beschriftung
-$scoreBeschriftung = New-Object System.Windows.Forms.Label
-$scoreBeschriftung.Text = "von 100"
-$scoreBeschriftung.Location = New-Object System.Drawing.Point(30, 80)
-$scoreBeschriftung.Size = New-Object System.Drawing.Size(180, 25)
-$scoreBeschriftung.Font = New-Object System.Drawing.Font(
-    "Segoe UI", 12
-)
-$scoreBeschriftung.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
+# Gleiche Hintergrundfarbe wie das Panel darunter,
+# damit man den Rand des Kreis-Panels nicht sieht
+$scoreKreis.BackColor = $statusPanel.BackColor
 
-$statusPanel.Controls.Add($scoreBeschriftung)
+$statusPanel.Controls.Add($scoreKreis)
 
-# Status Titel
+$scoreKreis.Add_Paint({
+    param($sender, $e)
+
+    $g = $e.Graphics
+
+    # Kanten weich zeichnen, sonst wirkt der Kreis "treppig"
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+
+    # Dicke der Ringlinie in Pixeln
+    $dicke = 10
+
+    # Die Linie wird mittig auf den Kreisrand gezeichnet, also
+    # ragt sie je zur Hälfte nach aussen. Mit 6 Pixel Abstand
+    # zum Panelrand wird nichts abgeschnitten.
+    $rand = 6
+    $durchmesser = 110 - (2 * $rand)
+
+    # Fläche, auf der Ring und Bogen gezeichnet werden
+    $kreisFlaeche = New-Object System.Drawing.RectangleF(
+        $rand, $rand, $durchmesser, $durchmesser
+    )
+
+    # 1) Heller Ring im Hintergrund (immer ein ganzer Kreis)
+    $stiftHell = New-Object System.Drawing.Pen($ringFarbe, $dicke)
+    $g.DrawEllipse($stiftHell, $kreisFlaeche)
+    $stiftHell.Dispose()
+
+    # 2) Farbiger Bogen - so lang wie der Score hoch ist
+    if ($trustscoreAnzeige -gt 0) {
+
+        # 100 Punkte = 360 Grad, also z. B. 75 Punkte = 270 Grad
+        $winkel = 360 * ($trustscoreAnzeige / 100)
+
+        $stiftFarbe = New-Object System.Drawing.Pen($scoreFarbe, $dicke)
+
+        # Abgerundete Enden sehen bei Teil-Bögen schöner aus
+        $stiftFarbe.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+        $stiftFarbe.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+
+        # -90 Grad bedeutet: Start oben (12 Uhr), danach im Uhrzeigersinn
+        $g.DrawArc($stiftFarbe, $kreisFlaeche, -90, $winkel)
+
+        $stiftFarbe.Dispose()
+    }
+
+    # 3) Beschriftung in der Mitte des Kreises
+    $ausrichtung = New-Object System.Drawing.StringFormat
+    $ausrichtung.Alignment = [System.Drawing.StringAlignment]::Center
+    $ausrichtung.LineAlignment = [System.Drawing.StringAlignment]::Center
+
+    # Verhindert, dass Text am Rand der Textfläche abgeschnitten wird
+    $ausrichtung.FormatFlags = [System.Drawing.StringFormatFlags]::NoClip
+
+    $schriftKlein = New-Object System.Drawing.Font("Segoe UI", 9)
+    $schriftGross = New-Object System.Drawing.Font(
+        "Segoe UI", 22, [System.Drawing.FontStyle]::Bold
+    )
+
+    $pinselGrau = New-Object System.Drawing.SolidBrush(
+        [System.Drawing.Color]::FromArgb(67, 89, 76)
+    )
+    $pinselFarbe = New-Object System.Drawing.SolidBrush($scoreFarbe)
+
+    # Wort "Score" (oben)
+    $g.DrawString(
+        "Score", $schriftKlein, $pinselGrau,
+        (New-Object System.Drawing.RectangleF(0, 24, 110, 18)),
+        $ausrichtung
+    )
+
+    # Die Zahl (Mitte)
+    $g.DrawString(
+        [string]$trustscoreAnzeige, $schriftGross, $pinselFarbe,
+        (New-Object System.Drawing.RectangleF(0, 33, 110, 44)),
+        $ausrichtung
+    )
+
+    # "von 100" (unten)
+    $g.DrawString(
+        "von 100", $schriftKlein, $pinselGrau,
+        (New-Object System.Drawing.RectangleF(0, 70, 110, 18)),
+        $ausrichtung
+    )
+
+    # Zeichenwerkzeuge wieder freigeben
+    $schriftKlein.Dispose()
+    $schriftGross.Dispose()
+    $pinselGrau.Dispose()
+    $pinselFarbe.Dispose()
+    $ausrichtung.Dispose()
+})
+
+# GEÄNDERT: Titel nach rechts gerückt, damit der Kreis Platz hat
 $statusTitel = New-Object System.Windows.Forms.Label
 $statusTitel.Text = "Dein Sicherheitsstatus"
-$statusTitel.Location = New-Object System.Drawing.Point(230, 15)
-$statusTitel.Size = New-Object System.Drawing.Size(650, 45)
+$statusTitel.Location = New-Object System.Drawing.Point(165, 22)
+$statusTitel.Size = New-Object System.Drawing.Size(730, 42)
 $statusTitel.Font = New-Object System.Drawing.Font(
     "Segoe UI", 20, [System.Drawing.FontStyle]::Bold
 )
@@ -346,15 +465,15 @@ $statusTitel.ForeColor = [System.Drawing.Color]::FromArgb(23, 59, 45)
 
 $statusPanel.Controls.Add($statusTitel)
 
-# Status Text Platzhalter
+# GEÄNDERT: Zeigt jetzt das Statuswort in der Score-Farbe
 $statusText = New-Object System.Windows.Forms.Label
-$statusText.Text = "Hier erscheint später dein Sicherheitsstatus."
-$statusText.Location = New-Object System.Drawing.Point(230, 65)
-$statusText.Size = New-Object System.Drawing.Size(650, 40)
+$statusText.Text = $statusWort
+$statusText.Location = New-Object System.Drawing.Point(167, 64)
+$statusText.Size = New-Object System.Drawing.Size(730, 38)
 $statusText.Font = New-Object System.Drawing.Font(
-    "Segoe UI", 14
+    "Segoe UI", 16
 )
-$statusText.ForeColor = [System.Drawing.Color]::FromArgb(50, 65, 56)
+$statusText.ForeColor = $scoreFarbe
 
 $statusPanel.Controls.Add($statusText)
 
