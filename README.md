@@ -1,31 +1,18 @@
-# SecureCheck – erster WPF-Prototyp
+# SecureCheck (.exe)
 
 ## Voraussetzungen
-- Windows 10 oder Windows 11
-- .NET 8 SDK
-- Visual Studio 2022 mit Workload **.NET-Desktopentwicklung** (empfohlen)
+- Windows 10 oder Windows 11 (jedoch optimiert für W10)
+- PowerShell verfügbar
+
+## Ziele
+- Ihr Gerät wird sicherheitstechnisch optimiert und Sie fühlen sich sicherer im Umgang mit Computer.
 
 ## Öffnen und starten
-1. ZIP-Datei entpacken.
-2. `SecureCheck.csproj` in Visual Studio öffnen.
-3. Falls Visual Studio danach fragt, das .NET 8 SDK installieren.
-4. Mit **F5** starten.
-
-Alternativ im Ordner des Projekts in PowerShell:
-```powershell
-dotnet run
-```
+1. SecureCheck doppelclicken
+2. Ladebalken beobachten.
+3. Trustscore lädt, empfohlene Funktionen zum Aktivieren werden nach und nach sichtbar.
+4. Änderungen am System eigenständig, aber mithilfe von SecureCheck durchführen.
 
 ## Was diese Version macht
-- Zeigt das erste Fenster und die geplanten Sicherheitsbereiche.
-- Die Schaltflächen reagieren.
-- **Noch keine echten Sicherheitsprüfungen** und keine Änderungen an Windows-Einstellungen. Der Trust Score wird deshalb nicht vorgetäuscht.
-
-## Portable EXE (später)
-Wenn das Projekt funktioniert, kann eine eigenständige EXE erstellt werden:
-```powershell
-dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
-```
-Die Ausgabe befindet sich im Ordner `bin\Release\net8.0-windows\win-x64\publish\`.
-
-Hinweis: Bei WPF kann es je nach Publish-Einstellungen zusätzliche Dateien geben. Testet die veröffentlichte Version auf einem zweiten Windows-Gerät.
+- Erklärt grob, welche Windows-Sicherheitsfunktionen aktiviert sind und welche nicht.
+- Ermöglicht Ihnen, Änderungen am System gezielt zu machen, um die allgemeine Sicherheit zu verbessern.
