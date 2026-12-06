@@ -13,78 +13,8 @@
 #
 # Alles ohne Markierung ist der unveränderte Originalcode.
 # --------------------------------------------------------------------
-# [ÄNDERUNG 2] Zweite Ausbaustufe: "Einstellungen öffnen"
-# Alles, was für den Sprung in die Windows-Einstellungen eingefügt oder
-# verändert wurde, ist mit [ÄNDERUNG 2] markiert (gleiche Zusätze wie oben:
-# NEU / GEÄNDERT / VERSCHOBEN / DEAKTIVIERT).
-# Mit Strg+F nach "[ÄNDERUNG 2" suchen, um nur diese Stellen zu finden.
-#
-# Was dazugekommen ist:
-#   - Jede Kachel hat einen Button "Einstellungen öffnen". Er erscheint nur,
-#     wenn die Prüfung dieser Kachel ein Problem gefunden hat.
-#   - Die Funktion Open-Einstellungen (Teil 4) öffnet die passende Seite:
-#       Defender -> Windows-Sicherheit, Viren- & Bedrohungsschutz
-#       Firewall -> Windows-Sicherheit, Firewall- & Netzwerkschutz
-#       Update   -> Einstellungen, Windows Update
-#   - Der Button "Alle empfohlenen Funktionen aktivieren" öffnet nach einer
-#     Rückfrage die Einstellungen aller Bereiche mit Problem.
-# --------------------------------------------------------------------
-# [ÄNDERUNG 3] Dritte Ausbaustufe: Schrift passt sich der Kachel an
-# Markierung: [ÄNDERUNG 3] (Strg+F).
-#
-# Problem: Windows zeichnet die Schrift je nach Anzeigeskalierung grösser
-# (100 %, 125 %, 150 % - siehe Einstellungen > System > Anzeige). Die Breite
-# der Kacheln ist aber in Pixeln fix. Bei 150 % wurden die Texte deshalb
-# abgeschnitten ("Windows Defe" statt "Windows Defender").
-#
-# Lösung: Die neue Funktion Set-PassendeSchrift (Teil 4) misst vor dem
-# Anzeigen, wie breit der Text wirklich wird, und wählt die grösste
-# Schriftgrösse, bei der er noch in das Kästchen passt. Dadurch sieht die
-# App auf jedem Laptop richtig aus - auch auf denen von Thomas und Tenzin,
-# wenn dort eine andere Skalierung eingestellt ist.
-# --------------------------------------------------------------------
-# [ÄNDERUNG 4] Vierte Ausbaustufe: Trustscore.ps1 vollständig übernommen
-# Markierung: [ÄNDERUNG 4] (Strg+F).
-#
-# Ausgangslage: Die Berechnung aus Trustscore.ps1 war schon in Teil 3
-# (Funktion Get-Trustscore). Was in der Oberfläche noch fehlte, war die
-# ANZEIGE aus Trustscore.ps1: der Score-Ring, also der farbige Kreisbogen
-# um die Zahl, der zeigt, wie viel von 100 Punkten erreicht ist.
-#
-# Warum nicht einfach Trustscore.ps1 mitstarten?
-# Trustscore.ps1 zeichnet den Ring mit WPF und öffnet dafür ein EIGENES
-# Fenster. SecureCheck ist aber mit Windows Forms gebaut. Zwei Fenster
-# nacheinander wären für den Benutzer verwirrend, darum ist der Ring jetzt
-# direkt im Statusbereich des Hauptfensters nachgebaut - mit denselben
-# Werten wie im Original:
-#
-#   Trustscore.ps1 (WPF)              SecureCheck (Windows Forms, Teil 2)
-#   ------------------------------    ----------------------------------
-#   Ellipse, Stroke #E5E7EB           grauer Ring (DrawEllipse)
-#   Path "ScoreArc", oben/rechtsum    farbiger Bogen (DrawArc, -90 Grad)
-#   StrokeThickness 10                Stiftbreite 9 (Kreis ist kleiner)
-#   TextBlock "Score"                 Label $scoreTitel
-#   TextBlock "TxtScore"              Label $trustScore (war schon da)
-#   TextBlock "von 100"               Label $scoreBeschriftung (war schon da)
-#   TextBlock "TxtStatus" + Farbe     Label $statusText + Farbe
-#
-# Damit es mit der Oberfläche übereinstimmt, wurde ausserdem angepasst:
-#   - Die Statusfarben: Trustscore.ps1 verwendet ein helles Grün (#7AC943)
-#     und ein Gelborange (#F5A623). Diese Farben passen nicht zum übrigen
-#     SecureCheck (dunkelgrün #17734B, orange #C85014). Get-Trustscore gibt
-#     jetzt die Farben der App zurück, die alten Werte stehen als Kommentar
-#     daneben und können jederzeit zurückgesetzt werden.
-#   - Der Statusbereich färbt sich wie die Kacheln (grün / orange / rot),
-#     je nach Ergebnis.
-#   - Das auskommentierte WPF-Fenster weiter unten ist auf den Stand des
-#     neuen Trustscore.ps1 gebracht (ohne Pfeil und Ladebalken).
 # ====================================================================
 
-# [ÄNDERUNG - VERSCHOBEN] Diese STA-Prüfung stand bisher am Anfang von
-# Teil 3. Sie startet das Skript bei Bedarf neu und muss deshalb ganz
-# oben stehen, sonst würden die Fenster doppelt erscheinen.
-# Der Code selbst ist unverändert. (STA gilt auch für Windows Forms.)
-# WPF braucht STA
 if ([Threading.Thread]::CurrentThread.GetApartmentState() -ne 'STA') {
     Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`""
     return
@@ -112,10 +42,9 @@ function Test-WindowsUpdate {
     $problem = $false
 
     # 1. Ist der Windows-Update-Dienst vorhanden und nicht deaktiviert?
-    # --> wuauserv = windows update autoupdate service!
     $dienst = Get-Service -Name wuauserv -ErrorAction SilentlyContinue
 
-    #Wenn der Dienst nicht vorhanden ist oder -equals 'Disabled', Output an User
+    # Wenn der Dienst nicht vorhanden ist.
     if (-not $dienst -or $dienst.StartType -eq 'Disabled') {
         Write-Host "Windows-Update-Dienst fehlt oder ist DEAKTIVIERT" -ForegroundColor Red
         $problem = $true
@@ -196,8 +125,7 @@ function Test-WindowsFirewall {
         $problem = $true
     }
 
-    # 2. Ist jedes FW-Profil (Domain, Private, Public) turned on?
-    # Schlussendlich wird durch jedes $profile gegangen, und überprüft ($p ist ein Beispiel) – (-ne steht für not equal)
+    # 2. Ist jedes FW-Profil (Domain, Private, Public)
     foreach ($p in $profile) {
         if ($p.Enabled -ne 'True') {
             Write-Host "Profil $($p.Name) ist AUSGESCHALTET" -ForegroundColor Red
@@ -225,7 +153,7 @@ function Test-WindowsDefender {
     )
 
     function Get-WindowsDefenderStatus {
-        #cmdletbinding ist da, um die Funktion zu erweitern.
+        
         [CmdletBinding()]
         param()
 
@@ -235,7 +163,7 @@ function Test-WindowsDefender {
             $service = Get-Service -Name WinDefend -ErrorAction Stop
         }
         catch {
-            # Wenn Fehler, wird ein custom Object zurückgegeben (PSCustomObject)
+            # Wenn Fehler, wird ein custom Object zurückgegeben
             return [PSCustomObject]@{
                 Healthy       = $false
                 FailedChecks  = @("Defender-Status konnte nicht gelesen werden: $($_.Exception.Message)")
@@ -265,7 +193,6 @@ function Test-WindowsDefender {
 
     # Im hier vereinfachten Output wird kein AMRunningMode mitgegeben,
     # da dies weiter oben im Code definiert wird.
-
     $result = Get-WindowsDefenderStatus
 
     # Wenn das Resultat (die Checks) 'Healthy' sind
@@ -462,16 +389,26 @@ $form.Controls.Add($prozentText)
 # Ladeanimation
 # --------------------------------------------
 
+# Einstellungen für den Ladebalken. Wer die Dauer ändern
+# will, passt nur diese zwei Zahlen an - der Rest rechnet sich selbst aus.
+$ladeDauerSekunden     = 6     # so lange braucht der Balken von 0 auf 100 %
+$bereitAnzeigeSekunden = 1.5   # so lange bleibt "Bereit!" stehen, dann schliesst das Fenster
+
 $ladeTimer = New-Object System.Windows.Forms.Timer
-$ladeTimer.Interval = 40
+# [ÄNDERUNG 5 - GEÄNDERT] vorher: $ladeTimer.Interval = 40 (fester Wert)
+
+$ladeTimer.Interval = [Math]::Max(1, [int]($ladeDauerSekunden * 1000 / 100))
 
 # Timer für die kurze Pause bei 100 %
 $abschlussTimer = New-Object System.Windows.Forms.Timer
-$abschlussTimer.Interval = 500
+# [ÄNDERUNG 5 - GEÄNDERT] vorher: $abschlussTimer.Interval = 500
+$abschlussTimer.Interval = [Math]::Max(1, [int]($bereitAnzeigeSekunden * 1000))
 
 $ladeTimer.Add_Tick({
     if ($ladebalken.Value -lt 100) {
-        $neuerWert = [Math]::Min(100, $ladebalken.Value + 2)
+        # [ÄNDERUNG 5 - GEÄNDERT] vorher: + 2 (50 grosse Sprünge).
+        # Jetzt + 1: 100 kleine Schritte, der Balken läuft gleichmässiger.
+        $neuerWert = [Math]::Min(100, $ladebalken.Value + 1)
 
         $ladebalken.Value = $neuerWert
         $prozentText.Text = "$neuerWert %"
